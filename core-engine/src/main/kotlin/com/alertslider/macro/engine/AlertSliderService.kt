@@ -79,7 +79,13 @@ class AlertSliderService : Service() {
         private const val NOTIFICATION_ID = 4001
     }
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        EngineRuntime.updateState {
+            it.copy(lastError = "Action error: ${throwable.message ?: throwable.javaClass.simpleName}")
+        }
+    }
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + exceptionHandler)
 
     private lateinit var audioManager: AudioManager
     private lateinit var notificationManager: NotificationManager

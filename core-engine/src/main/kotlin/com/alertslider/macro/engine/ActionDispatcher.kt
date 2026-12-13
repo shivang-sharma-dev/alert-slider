@@ -214,22 +214,41 @@ class ActionDispatcher(
         return DispatchOutcome(summary = "Do Not Disturb ${if (enabled) "ON" else "OFF"}")
     }
 
-    private fun toggleAutoRotation(): DispatchOutcome {
-        if (!Settings.System.canWrite(context)) {
-            return DispatchOutcome(error = "Grant Modify System Settings in Setup")
-        }
+    private suspend fun toggleAutoRotation(): DispatchOutcome {
         val current = Settings.System.getInt(
             context.contentResolver,
             Settings.System.ACCELEROMETER_ROTATION,
             0,
         )
         val next = if (current == 1) 0 else 1
-        Settings.System.putInt(
-            context.contentResolver,
-            Settings.System.ACCELEROMETER_ROTATION,
-            next,
-        )
-        return DispatchOutcome(summary = "Auto-Rotation ${if (next == 1) "ON" else "OFF"}")
+        val enable = next == 1
+
+        if (shizukuBridge.setAutoRotation(enable)) {
+            return DispatchOutcome(summary = "Auto-Rotation ${if (enable) "ON" else "OFF"}")
+        }
+
+        val wroteNatively = if (Settings.System.canWrite(context)) {
+            runCatching {
+                Settings.System.putInt(
+                    context.contentResolver,
+                    Settings.System.ACCELEROMETER_ROTATION,
+                    next,
+                )
+                Settings.System.getInt(
+                    context.contentResolver,
+                    Settings.System.ACCELEROMETER_ROTATION,
+                    -1,
+                ) == next
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+
+        return if (wroteNatively) {
+            DispatchOutcome(summary = "Auto-Rotation ${if (enable) "ON" else "OFF"}")
+        } else {
+            DispatchOutcome(error = "Auto-Rotation requires Shizuku or Modify System Settings")
+        }
     }
 
     private suspend fun toggleWifi(): DispatchOutcome {
@@ -244,8 +263,14 @@ class ActionDispatcher(
     }
 
     private suspend fun toggleBluetooth(): DispatchOutcome {
-        val btManager = context.getSystemService(BluetoothManager::class.java)
-        val currentlyEnabled = btManager?.adapter?.isEnabled ?: false
+        val currentlyEnabled = runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BLUETOOTH_ON, 0) != 0
+        }.getOrElse {
+            runCatching {
+                val btManager = context.getSystemService(BluetoothManager::class.java)
+                btManager?.adapter?.isEnabled == true
+            }.getOrDefault(false)
+        }
         val ok = shizukuBridge.toggleBluetooth(!currentlyEnabled)
         return if (ok) {
             DispatchOutcome(summary = "Bluetooth ${if (!currentlyEnabled) "ON" else "OFF"}")
