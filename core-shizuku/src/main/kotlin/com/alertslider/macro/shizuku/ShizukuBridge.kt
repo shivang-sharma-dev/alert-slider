@@ -116,6 +116,13 @@ class ShizukuBridge(
         return runShell(cmd)?.startsWith("EXIT=0") == true
     }
 
+    suspend fun setAutoRotation(enable: Boolean): Boolean {
+        val mode = if (enable) "free" else "lock"
+        val value = if (enable) 1 else 0
+        val cmd = "cmd window user-rotation $mode || settings put system accelerometer_rotation $value"
+        return runShell(cmd)?.startsWith("EXIT=0") == true
+    }
+
     suspend fun launchApp(packageName: String): Boolean = withService { service ->
         service.launchComponent(packageName)
     } ?: false
@@ -149,6 +156,7 @@ class ShizukuBridge(
         val commands = listOf(
             "pm grant $pkg android.permission.RECORD_AUDIO",
             "pm grant $pkg android.permission.POST_NOTIFICATIONS",
+            "pm grant $pkg android.permission.BLUETOOTH_CONNECT",
             "appops set $pkg SYSTEM_ALERT_WINDOW allow",
             "appops set $pkg WRITE_SETTINGS allow",
             "cmd notification allow_dnd $pkg",
