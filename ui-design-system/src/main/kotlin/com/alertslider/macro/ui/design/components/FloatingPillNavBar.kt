@@ -1,7 +1,11 @@
 package com.alertslider.macro.ui.design.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,14 +23,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.alertslider.macro.ui.design.ObsidianDark
+import com.alertslider.macro.ui.design.PhantomLavender
+import com.alertslider.macro.ui.design.PhantomLavenderBright
+import com.alertslider.macro.ui.design.TextMutedDark
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 
 data class PillNavDestination(
     val route: String,
@@ -35,36 +47,49 @@ data class PillNavDestination(
 )
 
 /**
- * Floating dark obsidian pill bottom navigation bar with an expanding pure-white pill
- * for the active tab and a detached circular action button on the right.
+ * Unified iOS Liquid Glass floating pill bottom navigation bar with live dynamic backdrop blur.
  */
 @Composable
-fun FloatingPillNavBar(
+fun FloatingGlassPillNavBar(
     destinations: List<PillNavDestination>,
     currentRoute: String?,
+    hazeState: HazeState,
     onSelectRoute: (String) -> Unit,
-    actionIcon: ImageVector,
-    actionDescription: String,
-    onActionClick: () -> Unit,
-    actionEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val glassStyle = HazeStyle(
+        backgroundColor = Color(0xFF14141B),
+        tint = HazeTint(color = Color(0xFF1A1926).copy(alpha = 0.58f)),
+        blurRadius = 24.dp,
+        noiseFactor = 0.04f,
+    )
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        // Main floating obsidian pill
         Surface(
             modifier = Modifier
-                .weight(1f)
-                .height(62.dp),
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(CircleShape)
+                .hazeEffect(state = hazeState, style = glassStyle)
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.24f),
+                            Color.White.copy(alpha = 0.07f),
+                        ),
+                    ),
+                    shape = CircleShape,
+                ),
             shape = CircleShape,
-            color = ObsidianDark,
-            shadowElevation = 10.dp,
+            color = Color.Transparent,
+            shadowElevation = 14.dp,
         ) {
             Row(
                 modifier = Modifier
@@ -75,18 +100,32 @@ fun FloatingPillNavBar(
             ) {
                 destinations.forEach { dest ->
                     val selected = dest.route == currentRoute
+                    val pillColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            PhantomLavender.copy(alpha = 0.22f)
+                        } else {
+                            Color.Transparent
+                        },
+                        label = "glassTabBg",
+                    )
+
                     Surface(
                         modifier = Modifier
                             .height(50.dp)
-                            .animateContentSize(animationSpec = spring(stiffness = 500f))
+                            .animateContentSize(animationSpec = spring(stiffness = 460f))
                             .clip(CircleShape)
                             .clickable { onSelectRoute(dest.route) },
                         shape = CircleShape,
-                        color = if (selected) Color.White else Color.Transparent,
+                        color = pillColor,
+                        border = if (selected) {
+                            BorderStroke(1.dp, PhantomLavender.copy(alpha = 0.48f))
+                        } else {
+                            null
+                        },
                     ) {
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = if (selected) 18.dp else 14.dp,
+                                horizontal = if (selected) 20.dp else 18.dp,
                             ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
@@ -94,40 +133,22 @@ fun FloatingPillNavBar(
                             Icon(
                                 imageVector = dest.icon,
                                 contentDescription = dest.label,
-                                tint = if (selected) ObsidianDark else Color(0xFFE2E8F0),
+                                tint = if (selected) PhantomLavenderBright else TextMutedDark,
                                 modifier = Modifier.size(21.dp),
                             )
                             if (selected) {
-                                Spacer(Modifier.width(7.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = dest.label,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = ObsidianDark,
+                                    color = PhantomLavenderBright,
                                     maxLines = 1,
                                 )
                             }
                         }
                     }
                 }
-            }
-        }
-
-        // Detached circular obsidian quick-action button
-        Surface(
-            modifier = Modifier.size(62.dp),
-            shape = CircleShape,
-            color = if (actionEnabled) ObsidianDark else ObsidianDark.copy(alpha = 0.45f),
-            shadowElevation = 10.dp,
-            onClick = { if (actionEnabled) onActionClick() },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = actionIcon,
-                    contentDescription = actionDescription,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
             }
         }
     }

@@ -206,6 +206,7 @@ fun RecordingsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(recordings, key = { it.id }) { item ->

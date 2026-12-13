@@ -305,7 +305,7 @@ fun ShizukuSetupScreen(
             Text("Refresh Status")
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(104.dp))
     }
 }
 
