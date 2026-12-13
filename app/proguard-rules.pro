@@ -1,0 +1,2 @@
+-keep class com.alertslider.macro.shizuku.ShizukuUserService { *; }
+-keep class com.alertslider.macro.shizuku.IShizukuUserService** { *; }
