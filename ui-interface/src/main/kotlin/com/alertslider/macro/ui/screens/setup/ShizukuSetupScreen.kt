@@ -77,13 +77,9 @@ fun ShizukuSetupScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = "Setup & Permissions",
-            style = MaterialTheme.typography.headlineSmall,
-        )
 
         // Setup Progress Card
         Surface(

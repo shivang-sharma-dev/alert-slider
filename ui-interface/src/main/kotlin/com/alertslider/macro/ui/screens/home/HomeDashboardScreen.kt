@@ -1,17 +1,24 @@
 package com.alertslider.macro.ui.screens.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -25,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.DiagnosticStatus
 import com.alertslider.macro.model.EngineLiveState
@@ -32,11 +42,10 @@ import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
-import com.alertslider.macro.ui.design.components.DiagnosticStatusBanner
-import com.alertslider.macro.ui.design.components.PillTag
+import com.alertslider.macro.ui.design.AmberWarn
+import com.alertslider.macro.ui.design.EmeraldReady
 import com.alertslider.macro.ui.design.components.RecordingActiveBanner
 import com.alertslider.macro.ui.design.components.SliderHardwareVisual
-import com.alertslider.macro.ui.design.components.SlotSummaryCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -45,10 +54,12 @@ fun HomeDashboardScreen(
     config: SliderConfiguration,
     liveState: EngineLiveState,
     diagnostics: DiagnosticStatus,
+    recordingsCount: Int,
     onToggleService: (Boolean) -> Unit,
     onEditSlot: (SliderPosition) -> Unit,
     onTestSlot: (SliderPosition) -> Unit,
     onStopRecording: () -> Unit,
+    onOpenRecordings: () -> Unit,
     onOpenSetup: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
@@ -78,6 +89,8 @@ fun HomeDashboardScreen(
             diagnostics.isBatteryOptimizationDisabled,
         ).count { it }
     }
+    val isReady = diagnostics.shizukuStatus == ShizukuStatus.READY && liveState.isServiceRunning
+    val statusDotColor = if (isReady) EmeraldReady else AmberWarn
 
     Column(
         modifier = modifier
@@ -86,54 +99,94 @@ fun HomeDashboardScreen(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Minimal Header + Master Switch
-        Surface(
+        // Compact utility strip (no title bar)
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Setup pill
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, statusDotColor.copy(alpha = 0.5f)),
+                onClick = onOpenSetup,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "Alert Slider Macro",
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                        PillTag(text = "OOS 16")
-                    }
-                    Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusDotColor),
+                    )
                     Text(
-                        text = if (config.serviceEnabled) {
-                            "Active • Tap any slot below to customize"
-                        } else {
-                            "Paused • Enable switch to activate macros"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = if (isReady) "Ready $passedChecks/6" else "Setup $passedChecks/6",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Switch(
-                    checked = config.serviceEnabled,
-                    onCheckedChange = onToggleService,
-                )
+            }
+
+            // Recordings pill
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                onClick = onOpenRecordings,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "$recordingsCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Master Engine Switch
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (config.serviceEnabled) "ON" else "OFF",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (config.serviceEnabled) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Switch(
+                        checked = config.serviceEnabled,
+                        onCheckedChange = onToggleService,
+                    )
+                }
             }
         }
-
-        DiagnosticStatusBanner(
-            shizukuStatus = diagnostics.shizukuStatus,
-            isServiceRunning = liveState.isServiceRunning,
-            setupScoreText = "$passedChecks/6",
-            onSetupClick = onOpenSetup,
-        )
 
         if (recState is RecordingState.Recording) {
             RecordingActiveBanner(
@@ -167,22 +220,25 @@ fun HomeDashboardScreen(
             }
         }
 
+        // Main Interactive Alert Slider with all 3 slot configurations
         SliderHardwareVisual(
             currentPosition = liveState.currentPosition,
             configuration = config,
             onPositionClicked = onEditSlot,
+            onTestPosition = onTestSlot,
         )
 
+        // Subtle footer info
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Configured Positions",
-                style = MaterialTheme.typography.titleSmall,
+                text = "Tap any position to configure",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             liveState.lastTriggeredSummary?.let { summary ->
@@ -190,19 +246,10 @@ fun HomeDashboardScreen(
                     text = summary,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-
-        SliderPosition.entries.forEach { pos ->
-            SlotSummaryCard(
-                slot = config.slotFor(pos),
-                isCurrentPosition = liveState.currentPosition == pos,
-                onEditClick = { onEditSlot(pos) },
-                onTestClick = { onTestSlot(pos) },
-            )
-        }
-
-        Spacer(Modifier.height(10.dp))
     }
 }
