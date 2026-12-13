@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -33,17 +34,15 @@ import com.alertslider.macro.ui.screens.home.HomeDashboardScreen
 import com.alertslider.macro.ui.screens.picker.AppShortcutPickerScreen
 import com.alertslider.macro.ui.screens.recordings.RecordingsScreen
 import com.alertslider.macro.ui.screens.setup.ShizukuSetupScreen
-import com.alertslider.macro.ui.screens.slot.SlotConfigScreen
+import com.alertslider.macro.ui.screens.slot.SlotConfigBottomSheet
 import kotlinx.coroutines.launch
 
 private object Routes {
     const val DASHBOARD = "dashboard"
     const val RECORDINGS = "recordings"
     const val SETUP = "setup"
-    const val SLOT_CONFIG = "slot/{position}"
     const val PICKER = "picker/{position}/{shortcutsOnly}"
 
-    fun slotConfig(position: SliderPosition) = "slot/${position.name}"
     fun picker(position: SliderPosition, shortcutsOnly: Boolean) =
         "picker/${position.name}/$shortcutsOnly"
 }
@@ -63,16 +62,17 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
             initialValue = emptyList(),
         )
 
-        var pendingSlotDraft by remember { mutableStateOf<SlotConfig?>(null) }
+        var activeSheetSlot by remember { mutableStateOf<SlotConfig?>(null) }
 
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
         val showBottomBar = currentRoute in listOf(Routes.DASHBOARD, Routes.RECORDINGS, Routes.SETUP)
 
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (showBottomBar) {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         NavigationBarItem(
                             selected = currentRoute == Routes.DASHBOARD,
                             onClick = {
@@ -131,14 +131,30 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                             }
                         },
                         onEditSlot = { pos ->
-                            pendingSlotDraft = config.slotFor(pos)
-                            navController.navigate(Routes.slotConfig(pos))
+                            activeSheetSlot = config.slotFor(pos)
                         },
                         onTestSlot = { pos -> deps.engineController.testSlot(pos) },
                         onStopRecording = { deps.engineController.stopActiveRecording() },
                         onOpenSetup = { navController.navigate(Routes.SETUP) },
                         onClearError = { deps.engineController.clearError() },
                     )
+
+                    activeSheetSlot?.let { slotDraft ->
+                        SlotConfigBottomSheet(
+                            initialSlot = slotDraft,
+                            onOpenAppPicker = { shortcutsOnly, currentDraft ->
+                                activeSheetSlot = currentDraft
+                                navController.navigate(Routes.picker(slotDraft.position, shortcutsOnly))
+                            },
+                            onSave = { updated ->
+                                scope.launch {
+                                    deps.configRepository.updateSlot(updated)
+                                    activeSheetSlot = null
+                                }
+                            },
+                            onDismiss = { activeSheetSlot = null },
+                        )
+                    }
                 }
 
                 composable(Routes.RECORDINGS) {
@@ -169,35 +185,6 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                 }
 
                 composable(
-                    route = Routes.SLOT_CONFIG,
-                    arguments = listOf(navArgument("position") { type = NavType.StringType }),
-                ) { entry ->
-                    val posName = entry.arguments?.getString("position") ?: SliderPosition.TOP.name
-                    val position = SliderPosition.valueOf(posName)
-                    val draft = pendingSlotDraft?.takeIf { it.position == position }
-                        ?: config.slotFor(position)
-
-                    SlotConfigScreen(
-                        initialSlot = draft,
-                        onOpenAppPicker = { shortcutsOnly, currentDraft ->
-                            pendingSlotDraft = currentDraft
-                            navController.navigate(Routes.picker(position, shortcutsOnly))
-                        },
-                        onSave = { updated ->
-                            scope.launch {
-                                deps.configRepository.updateSlot(updated)
-                                pendingSlotDraft = null
-                                navController.popBackStack()
-                            }
-                        },
-                        onBack = {
-                            pendingSlotDraft = null
-                            navController.popBackStack()
-                        },
-                    )
-                }
-
-                composable(
                     route = Routes.PICKER,
                     arguments = listOf(
                         navArgument("position") { type = NavType.StringType },
@@ -213,9 +200,9 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                         fetchInstalledApps = { deps.diagnosticsProvider.fetchInstalledApps() },
                         fetchShortcuts = { pkg -> deps.diagnosticsProvider.fetchAppShortcuts(pkg) },
                         onActionSelected = { selectedAction ->
-                            val base = pendingSlotDraft?.takeIf { it.position == position }
+                            val base = activeSheetSlot?.takeIf { it.position == position }
                                 ?: config.slotFor(position)
-                            pendingSlotDraft = base.copy(action = selectedAction)
+                            activeSheetSlot = base.copy(action = selectedAction)
                             navController.popBackStack()
                         },
                         onBack = { navController.popBackStack() },

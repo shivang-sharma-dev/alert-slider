@@ -3,6 +3,7 @@ package com.alertslider.macro.ui.design.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,13 +29,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
 
 /**
- * Interactive hardware representation of the OnePlus Nord 4 / Ace 3V 3-position Alert Slider.
+ * Minimalist OxygenOS-inspired hardware Alert Slider hero card.
  */
 @Composable
 fun SliderHardwareVisual(
@@ -45,81 +49,88 @@ fun SliderHardwareVisual(
     val thumbOffsetY by animateDpAsState(
         targetValue = when (currentPosition) {
             SliderPosition.TOP -> 6.dp
-            SliderPosition.MIDDLE -> 64.dp
-            SliderPosition.BOTTOM -> 122.dp
+            SliderPosition.MIDDLE -> 69.dp
+            SliderPosition.BOTTOM -> 132.dp
         },
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 420f),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
         label = "sliderThumbOffset",
     )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Left: Hardware metallic slider rail
+            // Physical metallic slider track
             Box(
                 modifier = Modifier
-                    .width(56.dp)
-                    .height(176.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surface)
+                    .width(52.dp)
+                    .height(188.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(
-                        width = 1.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = RoundedCornerShape(28.dp),
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline,
+                        shape = RoundedCornerShape(26.dp),
                     ),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                // Rail notches
                 Column(
                     modifier = Modifier
-                        .height(176.dp)
-                        .padding(vertical = 24.dp),
+                        .height(188.dp)
+                        .padding(vertical = 26.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     repeat(3) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
+                                .size(5.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.outlineVariant),
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
                         )
                     }
                 }
 
-                // Animated physical slider knob
+                // Knurled physical slider switch
                 Box(
                     modifier = Modifier
                         .offset(y = thumbOffsetY)
-                        .size(width = 44.dp, height = 48.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(MaterialTheme.colorScheme.primary),
+                        .size(width = 40.dp, height = 50.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                ),
+                            ),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        repeat(3) {
+                        repeat(4) {
                             Box(
                                 modifier = Modifier
-                                    .width(18.dp)
-                                    .height(2.dp)
+                                    .width(16.dp)
+                                    .height(1.5.dp)
                                     .clip(RoundedCornerShape(1.dp))
-                                    .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)),
+                                    .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)),
                             )
                         }
                     }
                 }
             }
 
-            // Right: Position rows
+            // Interactive position selector rows
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -129,32 +140,70 @@ fun SliderHardwareVisual(
                     val isSelected = pos == currentPosition
                     val rowBg by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                         } else {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                         },
                         label = "slotRowBg",
+                    )
+                    val rowBorder by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                        label = "slotRowBorder",
                     )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(rowBg)
+                            .border(1.dp, rowBorder, RoundedCornerShape(16.dp))
                             .clickable { onPositionClicked(pos) }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = slot.action.icon(),
+                                contentDescription = null,
+                                tint = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        Spacer(Modifier.width(10.dp))
+
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
                                 Text(
                                     text = pos.displayName,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "(${pos.nativeRingerLabel})",
+                                    text = pos.nativeRingerLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -164,8 +213,10 @@ fun SliderHardwareVisual(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+
                         if (isSelected) {
                             Box(
                                 modifier = Modifier

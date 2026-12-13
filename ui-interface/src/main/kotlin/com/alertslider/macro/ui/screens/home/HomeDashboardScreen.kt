@@ -1,5 +1,6 @@
 package com.alertslider.macro.ui.screens.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,14 +25,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.DiagnosticStatus
 import com.alertslider.macro.model.EngineLiveState
 import com.alertslider.macro.model.RecordingState
+import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.ui.design.components.DiagnosticStatusBanner
+import com.alertslider.macro.ui.design.components.PillTag
 import com.alertslider.macro.ui.design.components.RecordingActiveBanner
 import com.alertslider.macro.ui.design.components.SliderHardwareVisual
 import com.alertslider.macro.ui.design.components.SlotSummaryCard
@@ -66,36 +68,54 @@ fun HomeDashboardScreen(
         }
     }
 
+    val passedChecks = remember(diagnostics) {
+        listOf(
+            diagnostics.shizukuStatus == ShizukuStatus.READY,
+            diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
+            diagnostics.hasSystemAlertWindow,
+            diagnostics.hasDndPolicyAccess,
+            diagnostics.hasWriteSettings,
+            diagnostics.isBatteryOptimizationDisabled,
+        ).count { it }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Master Toggle Card
+        // Minimal Header + Master Switch
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Alert Slider Macro",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "Alert Slider Macro",
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        PillTag(text = "OOS 16")
+                    }
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (config.serviceEnabled) {
-                            "Listening for Nord 4 / Ace 3V slider changes"
+                            "Active • Tap any slot below to customize"
                         } else {
-                            "Paused • Toggle on to enable custom actions"
+                            "Paused • Enable switch to activate macros"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -111,6 +131,7 @@ fun HomeDashboardScreen(
         DiagnosticStatusBanner(
             shizukuStatus = diagnostics.shizukuStatus,
             isServiceRunning = liveState.isServiceRunning,
+            setupScoreText = "$passedChecks/6",
             onSetupClick = onOpenSetup,
         )
 
@@ -125,8 +146,9 @@ fun HomeDashboardScreen(
         liveState.lastError?.let { errorMsg ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.errorContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -145,28 +167,32 @@ fun HomeDashboardScreen(
             }
         }
 
-        liveState.lastTriggeredSummary?.let { summary ->
-            Text(
-                text = "Last event: $summary",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-
         SliderHardwareVisual(
             currentPosition = liveState.currentPosition,
             configuration = config,
             onPositionClicked = onEditSlot,
         )
 
-        Text(
-            text = "Slider Positions",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Configured Positions",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            liveState.lastTriggeredSummary?.let { summary ->
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
 
         SliderPosition.entries.forEach { pos ->
             SlotSummaryCard(
@@ -177,6 +203,6 @@ fun HomeDashboardScreen(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
     }
 }
