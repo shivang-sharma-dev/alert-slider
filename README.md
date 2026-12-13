@@ -1,5 +1,7 @@
 # Alert Slider Macro (OnePlus Nord 4 5G / Ace 3V)
 
+<img src="docs/app-icon.png" alt="Alert Slider Macro Icon" width="96" />
+
 A native Android app (**Kotlin + Jetpack Compose + Material 3**) built for the **OnePlus Nord 4 5G / Ace 3V** running **OxygenOS 16 (Android 16)** and **ColorOS 17 (Android 17)** that lets you repurpose the physical 3-position **Alert Slider** (**Top / Middle / Bottom**) to trigger custom actions without root.
 
 ---
