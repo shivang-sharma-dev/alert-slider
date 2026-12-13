@@ -9,9 +9,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -42,8 +45,8 @@ import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.ui.design.EmeraldReady
 
 /**
- * Full-focus interactive physical Alert Slider showing all 3 configurable positions
- * directly beside the animated hardware slider rail.
+ * Full-screen responsive Alert Slider visual: the metallic rail and all 3 configurable
+ * slot cards expand proportionally to fill the available height.
  */
 @Composable
 fun SliderHardwareVisual(
@@ -53,49 +56,50 @@ fun SliderHardwareVisual(
     onTestPosition: (SliderPosition) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val railHeight = 294.dp
-    val thumbHeight = 84.dp
-    val thumbOffsetY by animateDpAsState(
-        targetValue = when (currentPosition) {
-            SliderPosition.TOP -> 8.dp
-            SliderPosition.MIDDLE -> 105.dp
-            SliderPosition.BOTTOM -> 202.dp
-        },
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
-        label = "sliderThumbOffset",
-    )
-
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxSize(),
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+                .fillMaxSize()
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Left: Physical metallic slider track
-            Box(
+            // Left: Responsive physical metallic slider rail
+            BoxWithConstraints(
                 modifier = Modifier
-                    .width(54.dp)
-                    .height(railHeight)
-                    .clip(RoundedCornerShape(27.dp))
+                    .width(56.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(27.dp),
+                        shape = RoundedCornerShape(28.dp),
                     ),
                 contentAlignment = Alignment.TopCenter,
             ) {
+                val trackInset = 6.dp
+                val thumbHeight = ((maxHeight - 28.dp) / 3f).coerceAtLeast(64.dp)
+                val thumbOffsetY by animateDpAsState(
+                    targetValue = when (currentPosition) {
+                        SliderPosition.TOP -> trackInset
+                        SliderPosition.MIDDLE -> (maxHeight - thumbHeight) / 2f
+                        SliderPosition.BOTTOM -> maxHeight - thumbHeight - trackInset
+                    },
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
+                    label = "sliderThumbOffset",
+                )
+
+                // Detent dots aligned to Top / Middle / Bottom centers
                 Column(
                     modifier = Modifier
-                        .height(railHeight)
-                        .padding(vertical = 44.dp),
+                        .fillMaxHeight()
+                        .padding(vertical = thumbHeight / 2f + trackInset),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -109,12 +113,13 @@ fun SliderHardwareVisual(
                     }
                 }
 
-                // Knurled physical slider switch
+                // Knurled physical slider knob
                 Box(
                     modifier = Modifier
                         .offset(y = thumbOffsetY)
-                        .size(width = 42.dp, height = thumbHeight)
-                        .clip(RoundedCornerShape(21.dp))
+                        .width(44.dp)
+                        .height(thumbHeight)
+                        .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.verticalGradient(
                                 listOf(
@@ -139,9 +144,11 @@ fun SliderHardwareVisual(
                 }
             }
 
-            // Right: All 3 configurable slot cards aligned to the slider detents
+            // Right: 3 equal-height position cards filling full slider height
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 SliderPosition.entries.forEach { pos ->
@@ -166,13 +173,14 @@ fun SliderHardwareVisual(
 
                     Column(
                         modifier = Modifier
+                            .weight(1f)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(20.dp))
                             .background(rowBg)
-                            .border(1.dp, rowBorder, RoundedCornerShape(18.dp))
+                            .border(1.dp, rowBorder, RoundedCornerShape(20.dp))
                             .clickable { onPositionClicked(pos) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -180,8 +188,8 @@ fun SliderHardwareVisual(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isSelected) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
@@ -199,7 +207,7 @@ fun SliderHardwareVisual(
                                     } else {
                                         MaterialTheme.colorScheme.primary
                                     },
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
 
@@ -212,51 +220,64 @@ fun SliderHardwareVisual(
                                 ) {
                                     Text(
                                         text = pos.displayName,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                     )
-                                    Text(
-                                        text = pos.nativeRingerLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    PillTag(text = pos.nativeRingerLabel)
                                 }
-                                Text(
-                                    text = slot.action.shortSummary(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
                             }
 
                             if (slot.action !is SliderAction.None) {
                                 IconButton(
                                     onClick = { onTestPosition(pos) },
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.PlayArrow,
                                         contentDescription = "Test ${pos.displayName}",
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
                         }
 
-                        if (slot.restorePreviousRingerMode || slot.wakeScreenForLaunch) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (slot.restorePreviousRingerMode) {
-                                    PillTag(
-                                        text = "Macro Restore",
-                                        containerColor = EmeraldReady.copy(alpha = 0.16f),
-                                        contentColor = EmeraldReady,
-                                    )
-                                }
-                                if (slot.wakeScreenForLaunch) {
-                                    PillTag(text = "Wake")
-                                }
+                        Text(
+                            text = slot.action.shortSummary(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isSelected) {
+                                PillTag(
+                                    text = "Current",
+                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                    contentColor = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            if (slot.restorePreviousRingerMode) {
+                                PillTag(
+                                    text = "Macro Restore",
+                                    containerColor = EmeraldReady.copy(alpha = 0.16f),
+                                    contentColor = EmeraldReady,
+                                )
+                            }
+                            if (slot.wakeScreenForLaunch) {
+                                PillTag(text = "Wake")
+                            }
+                            if (!isSelected && !slot.restorePreviousRingerMode && !slot.wakeScreenForLaunch) {
+                                Text(
+                                    text = "Tap to configure",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }

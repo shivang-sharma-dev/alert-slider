@@ -151,7 +151,7 @@ fun RecordingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -160,9 +160,8 @@ fun RecordingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Saved to Music/AlertSliderRecordings",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "Voice Recordings",
+                style = MaterialTheme.typography.headlineSmall,
             )
             PillTag(text = "${recordings.size} clips")
         }
