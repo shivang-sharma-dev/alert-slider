@@ -101,7 +101,8 @@ fun HomeDashboardScreen(
                     text = liveState.lastTriggeredSummary
                         ?: if (config.serviceEnabled) "Slider active" else "Slider paused",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

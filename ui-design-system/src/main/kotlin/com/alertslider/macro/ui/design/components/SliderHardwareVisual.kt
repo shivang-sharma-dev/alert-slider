@@ -24,9 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,17 +35,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.SliderAction
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
+import com.alertslider.macro.ui.design.AzureLight
+import com.alertslider.macro.ui.design.AzurePrimary
 import com.alertslider.macro.ui.design.EmeraldReady
+import com.alertslider.macro.ui.design.ObsidianDark
 
 /**
- * Full-screen responsive Alert Slider visual: the metallic rail and all 3 configurable
- * slot cards expand proportionally to fill the available height.
+ * Full-screen responsive Alert Slider visual in pure white & sky-azure tones.
  */
 @Composable
 fun SliderHardwareVisual(
@@ -58,9 +60,10 @@ fun SliderHardwareVisual(
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
-        shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        color = Color.White.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 4.dp,
     ) {
         Row(
             modifier = Modifier
@@ -69,7 +72,7 @@ fun SliderHardwareVisual(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Left: Responsive physical metallic slider rail
+            // Left: Responsive physical slider rail
             BoxWithConstraints(
                 modifier = Modifier
                     .width(56.dp)
@@ -95,7 +98,7 @@ fun SliderHardwareVisual(
                     label = "sliderThumbOffset",
                 )
 
-                // Detent dots aligned to Top / Middle / Bottom centers
+                // Detent dots
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -113,7 +116,7 @@ fun SliderHardwareVisual(
                     }
                 }
 
-                // Knurled physical slider knob
+                // Sky-Azure physical slider knob
                 Box(
                     modifier = Modifier
                         .offset(y = thumbOffsetY)
@@ -122,10 +125,7 @@ fun SliderHardwareVisual(
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.verticalGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.84f),
-                                ),
+                                listOf(AzureLight, AzurePrimary),
                             ),
                         ),
                     contentAlignment = Alignment.Center,
@@ -137,7 +137,7 @@ fun SliderHardwareVisual(
                                     .width(18.dp)
                                     .height(1.5.dp)
                                     .clip(RoundedCornerShape(1.dp))
-                                    .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)),
+                                    .background(Color.White.copy(alpha = 0.92f)),
                             )
                         }
                     }
@@ -156,15 +156,15 @@ fun SliderHardwareVisual(
                     val isSelected = pos == currentPosition
                     val rowBg by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                         },
                         label = "slotRowBg",
                     )
                     val rowBorder by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                            AzurePrimary.copy(alpha = 0.72f)
                         } else {
                             MaterialTheme.colorScheme.outlineVariant
                         },
@@ -190,13 +190,7 @@ fun SliderHardwareVisual(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surface
-                                        },
-                                    ),
+                                    .background(Color.White),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -205,7 +199,7 @@ fun SliderHardwareVisual(
                                     tint = if (slot.action is SliderAction.None && !isSelected) {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     } else {
-                                        MaterialTheme.colorScheme.primary
+                                        AzurePrimary
                                     },
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -222,22 +216,31 @@ fun SliderHardwareVisual(
                                         text = pos.displayName,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
+                                        color = ObsidianDark,
                                     )
-                                    PillTag(text = pos.nativeRingerLabel)
+                                    PillTag(
+                                        text = pos.nativeRingerLabel,
+                                        containerColor = Color.White,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
 
                             if (slot.action !is SliderAction.None) {
-                                IconButton(
+                                Surface(
+                                    shape = CircleShape,
+                                    color = ObsidianDark,
                                     onClick = { onTestPosition(pos) },
                                     modifier = Modifier.size(34.dp),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = "Test ${pos.displayName}",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp),
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ArrowOutward,
+                                            contentDescription = "Test ${pos.displayName}",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -245,7 +248,7 @@ fun SliderHardwareVisual(
                         Text(
                             text = slot.action.shortSummary(),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = ObsidianDark,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -258,19 +261,22 @@ fun SliderHardwareVisual(
                             if (isSelected) {
                                 PillTag(
                                     text = "Current",
-                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                    contentColor = MaterialTheme.colorScheme.primary,
+                                    containerColor = AzurePrimary.copy(alpha = 0.14f),
+                                    contentColor = AzurePrimary,
                                 )
                             }
                             if (slot.restorePreviousRingerMode) {
                                 PillTag(
                                     text = "Macro Restore",
-                                    containerColor = EmeraldReady.copy(alpha = 0.16f),
+                                    containerColor = EmeraldReady.copy(alpha = 0.14f),
                                     contentColor = EmeraldReady,
                                 )
                             }
                             if (slot.wakeScreenForLaunch) {
-                                PillTag(text = "Wake")
+                                PillTag(
+                                    text = "Wake",
+                                    containerColor = Color.White,
+                                )
                             }
                             if (!isSelected && !slot.restorePreviousRingerMode && !slot.wakeScreenForLaunch) {
                                 Text(
