@@ -31,7 +31,7 @@ import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.ui.contract.AlertSliderUiDependencies
 import com.alertslider.macro.ui.design.AlertSliderTheme
-import com.alertslider.macro.ui.design.PhantomDarkBackground
+import com.alertslider.macro.ui.design.OledDarkBackground
 import com.alertslider.macro.ui.design.components.FloatingGlassPillNavBar
 import com.alertslider.macro.ui.design.components.PillNavDestination
 import com.alertslider.macro.ui.screens.home.HomeDashboardScreen
@@ -84,7 +84,7 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            PhantomDarkBackground(modifier = Modifier.hazeSource(state = hazeState)) {
+            OledDarkBackground(modifier = Modifier.hazeSource(state = hazeState)) {
                 Scaffold(
                     containerColor = Color.Transparent,
                 ) { _ ->

@@ -1,6 +1,5 @@
 package com.alertslider.macro.ui.screens.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.DiagnosticStatus
@@ -38,8 +35,13 @@ import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
-import com.alertslider.macro.ui.design.AmberWarn
-import com.alertslider.macro.ui.design.EmeraldReady
+import com.alertslider.macro.ui.design.IosAmber
+import com.alertslider.macro.ui.design.IosGreen
+import com.alertslider.macro.ui.design.IosLabelPrimary
+import com.alertslider.macro.ui.design.IosLabelSecondary
+import com.alertslider.macro.ui.design.IosRed
+import com.alertslider.macro.ui.design.IosSurface
+import com.alertslider.macro.ui.design.components.IosSwitch
 import com.alertslider.macro.ui.design.components.RecordingActiveBanner
 import com.alertslider.macro.ui.design.components.SliderHardwareVisual
 import kotlinx.coroutines.delay
@@ -73,18 +75,20 @@ fun HomeDashboardScreen(
     }
 
     val isReady = diagnostics.shizukuStatus == ShizukuStatus.READY && liveState.isServiceRunning
-    val statusDotColor = if (isReady) EmeraldReady else AmberWarn
+    val statusDotColor = if (isReady) IosGreen else IosAmber
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Discreet single-row status + master toggle (no title bar)
+        // Minimal iOS top status strip (no title bar)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -101,34 +105,27 @@ fun HomeDashboardScreen(
                 )
                 Text(
                     text = liveState.lastTriggeredSummary
-                        ?: if (config.serviceEnabled) "Slider active" else "Slider paused",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
+                        ?: if (config.serviceEnabled) "Active" else "Paused",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = IosLabelPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (liveState.lastTriggeredSummary == null && !isReady) {
+                    Text(
+                        text = "• Check Setup",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = IosLabelSecondary,
+                    )
+                }
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = if (config.serviceEnabled) "ON" else "OFF",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (config.serviceEnabled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Spacer(Modifier.width(6.dp))
-                Switch(
-                    checked = config.serviceEnabled,
-                    onCheckedChange = onToggleService,
-                )
-            }
+            IosSwitch(
+                checked = config.serviceEnabled,
+                onCheckedChange = onToggleService,
+            )
         }
 
         if (recState is RecordingState.Recording) {
@@ -142,9 +139,8 @@ fun HomeDashboardScreen(
         liveState.lastError?.let { errorMsg ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.errorContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(14.dp),
+                color = IosSurface,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -154,16 +150,16 @@ fun HomeDashboardScreen(
                         text = errorMsg,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = IosRed,
                     )
                     TextButton(onClick = onClearError) {
-                        Text("Dismiss")
+                        Text("Dismiss", color = IosLabelPrimary)
                     }
                 }
             }
         }
 
-        // Full-screen Interactive Alert Slider
+        // Full-height Realistic Metallic Alert Slider + iOS Grouped Slots
         SliderHardwareVisual(
             currentPosition = liveState.currentPosition,
             configuration = config,

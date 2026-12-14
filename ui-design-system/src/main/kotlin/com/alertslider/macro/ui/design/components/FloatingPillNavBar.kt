@@ -3,10 +3,9 @@ package com.alertslider.macro.ui.design.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.alertslider.macro.ui.design.PhantomLavender
-import com.alertslider.macro.ui.design.PhantomLavenderBright
-import com.alertslider.macro.ui.design.TextMutedDark
+import com.alertslider.macro.ui.design.IosLabelPrimary
+import com.alertslider.macro.ui.design.IosLabelSecondary
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -47,7 +46,7 @@ data class PillNavDestination(
 )
 
 /**
- * Unified iOS Liquid Glass floating pill bottom navigation bar with live dynamic backdrop blur.
+ * Apple iOS Liquid Glass dark floating pill bottom navigation bar with dynamic backdrop blur.
  */
 @Composable
 fun FloatingGlassPillNavBar(
@@ -58,43 +57,43 @@ fun FloatingGlassPillNavBar(
     modifier: Modifier = Modifier,
 ) {
     val glassStyle = HazeStyle(
-        backgroundColor = Color(0xFF14141B),
-        tint = HazeTint(color = Color(0xFF1A1926).copy(alpha = 0.58f)),
-        blurRadius = 24.dp,
-        noiseFactor = 0.04f,
+        backgroundColor = Color(0xFF1C1C1E),
+        tint = HazeTint(color = Color(0xFF1C1C1E).copy(alpha = 0.70f)),
+        blurRadius = 28.dp,
+        noiseFactor = 0.02f,
     )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(58.dp)
                 .clip(CircleShape)
                 .hazeEffect(state = hazeState, style = glassStyle)
                 .border(
-                    width = 1.dp,
+                    width = 0.75.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.24f),
-                            Color.White.copy(alpha = 0.07f),
+                            Color.White.copy(alpha = 0.18f),
+                            Color.White.copy(alpha = 0.05f),
                         ),
                     ),
                     shape = CircleShape,
                 ),
             shape = CircleShape,
             color = Color.Transparent,
-            shadowElevation = 14.dp,
+            shadowElevation = 12.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -102,7 +101,7 @@ fun FloatingGlassPillNavBar(
                     val selected = dest.route == currentRoute
                     val pillColor by animateColorAsState(
                         targetValue = if (selected) {
-                            PhantomLavender.copy(alpha = 0.22f)
+                            Color.White.copy(alpha = 0.13f)
                         } else {
                             Color.Transparent
                         },
@@ -111,21 +110,19 @@ fun FloatingGlassPillNavBar(
 
                     Surface(
                         modifier = Modifier
-                            .height(50.dp)
-                            .animateContentSize(animationSpec = spring(stiffness = 460f))
+                            .height(48.dp)
+                            .animateContentSize(animationSpec = spring(stiffness = 480f))
                             .clip(CircleShape)
-                            .clickable { onSelectRoute(dest.route) },
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { onSelectRoute(dest.route) },
                         shape = CircleShape,
                         color = pillColor,
-                        border = if (selected) {
-                            BorderStroke(1.dp, PhantomLavender.copy(alpha = 0.48f))
-                        } else {
-                            null
-                        },
                     ) {
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = if (selected) 20.dp else 18.dp,
+                                horizontal = if (selected) 18.dp else 18.dp,
                             ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
@@ -133,16 +130,16 @@ fun FloatingGlassPillNavBar(
                             Icon(
                                 imageVector = dest.icon,
                                 contentDescription = dest.label,
-                                tint = if (selected) PhantomLavenderBright else TextMutedDark,
-                                modifier = Modifier.size(21.dp),
+                                tint = if (selected) IosLabelPrimary else IosLabelSecondary,
+                                modifier = Modifier.size(20.dp),
                             )
                             if (selected) {
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(7.dp))
                                 Text(
                                     text = dest.label,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = PhantomLavenderBright,
+                                    color = IosLabelPrimary,
                                     maxLines = 1,
                                 )
                             }

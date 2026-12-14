@@ -1,15 +1,12 @@
 package com.alertslider.macro.ui.screens.slot
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,6 +20,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Link
@@ -31,15 +29,14 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -50,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +56,14 @@ import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.SliderAction
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.model.SystemToggleType
-import com.alertslider.macro.ui.design.components.PillTag
+import com.alertslider.macro.ui.design.IosDivider
+import com.alertslider.macro.ui.design.IosElevated
+import com.alertslider.macro.ui.design.IosLabelPrimary
+import com.alertslider.macro.ui.design.IosLabelSecondary
+import com.alertslider.macro.ui.design.IosLabelTertiary
+import com.alertslider.macro.ui.design.IosSurface
+import com.alertslider.macro.ui.design.OledBlack
+import com.alertslider.macro.ui.design.components.IosSwitch
 import com.alertslider.macro.ui.design.components.shortSummary
 
 private enum class ActionCategory(
@@ -114,7 +119,7 @@ fun SlotConfigBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = IosSurface,
     ) {
         Column(
             modifier = Modifier
@@ -125,40 +130,22 @@ fun SlotConfigBottomSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "${slot.position.displayName} Position",
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                        PillTag(text = slot.position.nativeRingerLabel)
-                    }
-                    Text(
-                        text = slot.action.shortSummary(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${slot.position.displayName} • ${slot.position.nativeRingerLabel}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = IosLabelPrimary,
+                )
+                Text(
+                    text = slot.action.shortSummary(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = IosLabelSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
-            // 2x3 Visual Action Grid
-            Text(
-                text = "Choose Action",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
+            // Monochrome 2x3 Action Grid
             val rows = ActionCategory.entries.chunked(3)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 rows.forEach { rowItems ->
@@ -171,7 +158,7 @@ fun SlotConfigBottomSheet(
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable {
                                         selectedCategory = category
                                         slot = when (category) {
@@ -198,20 +185,8 @@ fun SlotConfigBottomSheet(
                                             )
                                         }
                                     },
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) IosLabelPrimary else IosElevated,
                             ) {
                                 Column(
                                     modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
@@ -221,17 +196,14 @@ fun SlotConfigBottomSheet(
                                     Icon(
                                         imageVector = category.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        modifier = Modifier.size(22.dp),
+                                        tint = if (isSelected) OledBlack else IosLabelPrimary,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                     Text(
                                         text = category.label,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (isSelected) OledBlack else IosLabelPrimary,
                                         maxLines = 1,
                                     )
                                 }
@@ -247,22 +219,23 @@ fun SlotConfigBottomSheet(
                     val currentMode = (slot.action as? SliderAction.VoiceRecording)?.triggerMode
                         ?: RecordingTriggerMode.HOLD_IN_POSITION
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(14.dp),
+                        color = IosElevated,
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                text = "Stop Behavior",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "STOP BEHAVIOR",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = IosLabelSecondary,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
+                                MonochromeChoiceChip(
+                                    label = "Hold in Position",
                                     selected = currentMode == RecordingTriggerMode.HOLD_IN_POSITION,
                                     onClick = {
                                         slot = slot.copy(
@@ -271,9 +244,9 @@ fun SlotConfigBottomSheet(
                                             ),
                                         )
                                     },
-                                    label = { Text("Hold in Position") },
                                 )
-                                FilterChip(
+                                MonochromeChoiceChip(
+                                    label = "Toggle",
                                     selected = currentMode == RecordingTriggerMode.TOGGLE,
                                     onClick = {
                                         slot = slot.copy(
@@ -282,7 +255,6 @@ fun SlotConfigBottomSheet(
                                             ),
                                         )
                                     },
-                                    label = { Text("Toggle") },
                                 )
                             }
                             Text(
@@ -292,7 +264,7 @@ fun SlotConfigBottomSheet(
                                     "Slide into ${slot.position.displayName} to start; re-enter or tap Stop in notification."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = IosLabelSecondary,
                             )
                         }
                     }
@@ -306,19 +278,13 @@ fun SlotConfigBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SystemToggleType.entries.forEach { toggle ->
-                            FilterChip(
+                            MonochromeChoiceChip(
+                                label = toggle.displayName,
+                                icon = toggle.icon(),
                                 selected = selectedToggle == toggle,
                                 onClick = {
                                     slot = slot.copy(action = SliderAction.SystemToggle(toggle))
                                 },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = toggle.icon(),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                },
-                                label = { Text(toggle.displayName) },
                             )
                         }
                     }
@@ -326,26 +292,57 @@ fun SlotConfigBottomSheet(
 
                 ActionCategory.LAUNCH_APP -> {
                     val selectedApp = (slot.action as? SliderAction.LaunchApp)?.appLabel
-                    OutlinedButton(
-                        onClick = { onOpenAppPicker(false, slot) },
-                        modifier = Modifier.fillMaxWidth(),
+                    Surface(
                         shape = RoundedCornerShape(14.dp),
+                        color = IosElevated,
+                        onClick = { onOpenAppPicker(false, slot) },
                     ) {
-                        Text(selectedApp?.let { "Selected: $it (Tap to change)" } ?: "Choose Installed App")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = selectedApp ?: "Choose Installed App",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = IosLabelPrimary,
+                            )
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = IosLabelTertiary,
+                            )
+                        }
                     }
                 }
 
                 ActionCategory.LAUNCH_SHORTCUT -> {
                     val selectedShortcut = (slot.action as? SliderAction.LaunchShortcut)?.shortcutLabel
-                    OutlinedButton(
-                        onClick = { onOpenAppPicker(true, slot) },
-                        modifier = Modifier.fillMaxWidth(),
+                    Surface(
                         shape = RoundedCornerShape(14.dp),
+                        color = IosElevated,
+                        onClick = { onOpenAppPicker(true, slot) },
                     ) {
-                        Text(
-                            selectedShortcut?.let { "Selected: $it (Tap to change)" }
-                                ?: "Choose App & Shortcut (Shizuku)",
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = selectedShortcut ?: "Choose App & Shortcut",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = IosLabelPrimary,
+                            )
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = IosLabelTertiary,
+                            )
+                        }
                     }
                 }
 
@@ -369,66 +366,69 @@ fun SlotConfigBottomSheet(
                 ActionCategory.NONE -> Unit
             }
 
-            // Macro Mode switch
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Macro Mode (Restore Ringer)",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = "Runs action and immediately restores previous Ring/Vibrate/Silent.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = slot.restorePreviousRingerMode,
-                        onCheckedChange = { slot = slot.copy(restorePreviousRingerMode = it) },
-                    )
-                }
-            }
-
-            if (selectedCategory == ActionCategory.LAUNCH_APP ||
+            // Grouped iOS Settings switches
+            val showWakeOption = selectedCategory == ActionCategory.LAUNCH_APP ||
                 selectedCategory == ActionCategory.LAUNCH_SHORTCUT ||
                 selectedCategory == ActionCategory.DEEP_LINK
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = IosElevated,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Wake Screen on Lock",
+                                text = "Macro Mode (Restore Ringer)",
                                 style = MaterialTheme.typography.titleSmall,
+                                color = IosLabelPrimary,
                             )
                             Text(
-                                text = "Wakes display when locked; launches immediately on unlock.",
+                                text = "Runs action and restores previous Ring/Vibrate/Silent.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = IosLabelSecondary,
                             )
                         }
-                        Switch(
-                            checked = slot.wakeScreenForLaunch,
-                            onCheckedChange = { slot = slot.copy(wakeScreenForLaunch = it) },
+                        IosSwitch(
+                            checked = slot.restorePreviousRingerMode,
+                            onCheckedChange = { slot = slot.copy(restorePreviousRingerMode = it) },
                         )
+                    }
+
+                    if (showWakeOption) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 14.dp),
+                            thickness = 0.5.dp,
+                            color = IosDivider,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Wake Screen on Lock",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = IosLabelPrimary,
+                                )
+                                Text(
+                                    text = "Wakes display when locked; launches on unlock.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = IosLabelSecondary,
+                                )
+                            }
+                            IosSwitch(
+                                checked = slot.wakeScreenForLaunch,
+                                onCheckedChange = { slot = slot.copy(wakeScreenForLaunch = it) },
+                            )
+                        }
                     }
                 }
             }
@@ -447,13 +447,52 @@ fun SlotConfigBottomSheet(
                     }
                     onSave(finalSlot)
                 },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = IosLabelPrimary,
+                    contentColor = OledBlack,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
             ) {
-                Text("Save Slot")
+                Text("Save", fontWeight = FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+@Composable
+private fun MonochromeChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) IosLabelPrimary else Color(0xFF3A3A3C),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) OledBlack else IosLabelPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) OledBlack else IosLabelPrimary,
+            )
         }
     }
 }
