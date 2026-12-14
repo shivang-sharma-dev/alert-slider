@@ -1,53 +1,116 @@
-# Alert Slider Macro (OnePlus Nord 4 5G / Ace 3V)
+<div align="center">
 
-<img src="docs/app-icon.png" alt="Alert Slider Macro Icon" width="96" />
+<img src="docs/app-icon.png" alt="Alert Slider Macro Icon" width="112" />
 
-A native Android app (**Kotlin + Jetpack Compose + Material 3**) built for the **OnePlus Nord 4 5G / Ace 3V** running **OxygenOS 16 (Android 16)** and **ColorOS 17 (Android 17)** that lets you repurpose the physical 3-position **Alert Slider** (**Top / Middle / Bottom**) to trigger custom actions without root.
+# Alert Slider Macro
 
----
+**Turn your OnePlus / Oppo 3-position Alert Slider into a hardware macro trigger — without root.**
 
-## Features
+[![Platform](https://img.shields.io/badge/Android-12%20--%2017%20(API%2031%2B)-30D158?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-iOS%20Dark%20UI-000000?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Shizuku](https://img.shields.io/badge/Shizuku-13.1.5%20(No%20Root)-2E8BFF?style=flat-square)](https://shizuku.rikka.app/)
 
-- **Per-Position Custom Actions (`Top`, `Middle`, `Bottom`)**
-  - **Voice Recording**: Capture AAC `.m4a` audio to `Music/AlertSliderRecordings/` in either **Hold in Position** mode (slide away to stop & save) or **Toggle** mode (+ persistent notification **Stop & Save** button).
-  - **Launch App / App Shortcut / Deep Link**: Open any installed app, custom URI (`tg://`, `upi://`, `https://`), or specific **App Shortcut** (queried and launched via Shizuku without replacing your OnePlus Launcher).
-  - **System Toggles**: Flashlight, Wi-Fi, Bluetooth, Do Not Disturb (DND), and Auto-Rotation.
-- **Macro Mode (Restore Ringer Mode)**: Optionally restore your previous Ring / Vibrate / Silent mode immediately after triggering an action using a debounced restore guard.
-- **Screen-Off & Lock-Screen Handling**: Voice recordings and system toggles run immediately even with the screen off; App/Shortcut launches optionally wake the screen and queue until device unlock (`ACTION_USER_PRESENT`).
-- **OxygenOS 16 & ColorOS 17 Resilient**:
-  - Uses `specialUse` Foreground Service at idle/boot and dynamically elevates to `specialUse|microphone` only while recording.
-  - Uses Shizuku (ADB UID 2000) to bypass Android 16/17 Background Activity Launch (BAL) restrictions and auto-grant `SYSTEM_ALERT_WINDOW`, DND policy access, and Doze whitelisting.
+[Features](#-features) • [Supported Devices](#-supported-devices) • [Setup Guide](#-device-setup-oxygenos-16--coloros-17) • [Architecture](#-modular-architecture) • [Build](#-build--test)
+
+</div>
 
 ---
 
-## Architecture & Isolated UI Folder Structure
+## Why Alert Slider Macro?
 
-All UI components, themes, screens, and navigation live in dedicated Gradle modules (**`:ui-design-system`** and **`:ui-interface`**) and only depend on **`:core-model`**. You can redesign screens, swap themes, and push UI updates without touching any Shizuku, service, or audio recording code.
+The physical 3-position **Alert Slider** (`Top` / `Middle` / `Bottom`) is one of the best hardware controls on OnePlus and Oppo phones—yet stock software locks it strictly to Silent, Vibrate, and Ring.
+
+**Alert Slider Macro** unlocks all three positions for instant real-world actions—even when the screen is off—while letting **Macro Mode** restore your previous ringer mode automatically so you never miss calls by accident.
+
+---
+
+## ✨ Features
+
+| Category | What It Does | Highlights |
+| :--- | :--- | :--- |
+| 🎙️ **Voice Recording** | Capture instant AAC `.m4a` voice notes | **Hold in Position** (slide away to stop & save) or **Toggle** mode + live notification timer & Apple Voice Memos-style player |
+| ⚡ **App & Shortcut Launch** | Open any app, deep link, or direct app shortcut | Powered by **Shizuku** (`ILauncherApps` + `dumpsys shortcut`)—no launcher replacement needed, bypasses Android 16/17 BAL restrictions |
+| 🎛️ **System Toggles** | Flip system hardware states in one flick | **Flashlight**, **Wi-Fi**, **Bluetooth**, **Do Not Disturb (DND)**, and **Auto-Rotation** |
+| 🔁 **Macro Mode** | Keep your normal Ring/Vibrate/Silent profile | Observes `Settings.Global.alert_slider_mode` (`1`/`2`/`3`) on OxygenOS 16 with a `90ms` restore guard + debounced `RINGER_MODE_CHANGED` fallback |
+| 🔒 **Screen-Off Aware** | Works reliably from your pocket | Recordings & Toggles fire immediately while locked; App/Shortcut launches wake the screen or queue until unlock (`ACTION_USER_PRESENT`) |
+| 🖤 **iOS Dark Monochrome UI** | Distraction-free OLED `#000000` interface | Custom `Canvas`-drawn brushed-metal slider, `#1C1C1E` grouped cards, inline bottom-sheet editor, and dynamic `haze` Liquid Glass pill navbar |
+
+---
+
+## 📱 Supported Devices
+
+Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** with a physical 3-position Alert Slider:
+
+| Brand | Supported Series & Models | Notes |
+| :--- | :--- | :--- |
+| **OnePlus (Numbered)** | **13, 13R**, **12, 12R**, **11, 11R**, **10 Pro**, **9 / 9 Pro / 9R / 9RT**, **8 / 8 Pro / 8T**, **7 / 7 Pro / 7T / 7T Pro** *(Android 12+)* | 10R & 10T omit the slider; 13T switched to the push-button Plus Key |
+| **OnePlus (Nord)** | **Nord 4** *(primary test device)*, **Nord 3**, **Nord 2 / 2T**, **Nord** | Nord CE models have no slider; Nord 5 uses the Plus Key |
+| **OnePlus (Ace CN)** | **Ace 3 / 3 Pro / 3V**, **Ace 2 / 2 Pro / 2V** | Ace (1), Ace Pro, and Ace 5 series omit the 3-way slider |
+| **OnePlus (Foldable)** | **OnePlus Open** | Full 3-position slider support |
+| **Oppo** | **Find N5**, **Find N3 / N3 Flip**, **Find X8 / X8 Pro** | Uses ColorOS OPlus ringer/slider framework |
+| **Realme** | *None* | No commercial Realme model includes a physical Alert Slider |
+
+> [!NOTE]
+> Verified directly on **OnePlus Nord 4 5G (`CPH2661`, OxygenOS 16 / Android 16)**. If you test on another OnePlus/Oppo model or ColorOS build and notice different `alert_slider_mode` behavior, please open a [GitHub Issue](https://github.com/shivang-sharma-dev/alert-slider/issues) with your device model and OS version.
+
+---
+
+## 🚀 Device Setup (OxygenOS 16 & ColorOS 17)
+
+1. Install and start **[Shizuku](https://shizuku.rikka.app/)** via **Wireless Debugging**.
+2. Install the app APK and open the **Setup** tab:
+   - Tap **Shizuku Service** to authorize UID 2000 access.
+   - Tap **Auto-Grant All Permissions via Shizuku** (configures Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
+
+<details>
+<summary><strong>OxygenOS 16 / ColorOS 17 Background Hardening Tips (Recommended)</strong></summary>
+
+OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.oplus.athena`). To keep your slider listener and Shizuku alive indefinitely:
+1. Open **App Info → Battery usage** for **both** *Alert Slider Macro* and *Shizuku*, and enable **Allow background activity** + **Auto-launch**.
+2. In **Developer Options**, enable **Disable ADB authorization timeout** (and **Disable permission monitoring** / **Disable system optimization** if present on your build).
+3. Lock **Alert Slider Macro** in Recent Tasks if idle listeners are still reclaimed.
+
+</details>
+
+---
+
+## 🧩 Modular Architecture
+
+UI code is **strictly isolated** in `:ui-design-system` and `:ui-interface`—neither module can import Shizuku, `AudioManager`, `MediaRecorder`, or service internals—making UI redesigns safe and independent of the hardware engine.
+
+```mermaid
+flowchart TD
+    app[":app (Manifest, MainActivity, AppContainer)"]
+    ui[":ui-interface (Home, Bottom Sheet, Picker, Voice Memos, Settings)"]
+    ds[":ui-design-system (iOS OLED Theme, Metallic Slider Canvas, Glass Pill Nav)"]
+    engine[":core-engine (AlertSliderService, RingerModeRestorer, AudioRecorder, Dispatcher)"]
+    shizuku[":core-shizuku (ShizukuBridge, AIDL UserService UID 2000, ShortcutDumpParser)"]
+    data[":core-data (DataStore ConfigRepo, MediaStore RecordingsRepo)"]
+    model[":core-model (Pure Kotlin Domain Models & Contracts)"]
+
+    app --> ui & engine & data & shizuku
+    ui --> ds & model
+    ds --> model
+    engine --> model & data & shizuku
+    data --> model
+    shizuku --> model
+```
 
 ```text
 alert-slider/
-├── app/                 # Thin Android shell: Manifest, AppContainer DI, MainActivity
+├── app/                 # Thin Android shell: AndroidManifest, AppContainer DI, MainActivity
 ├── core-model/          # Pure Kotlin domain models, serialization, and repository/engine contracts
-├── core-data/           # DataStore configuration persistence & MediaStore recordings repository
-├── core-shizuku/        # Shizuku bridge, AIDL UserService (UID 2000), shortcut dump parser & toggles
+├── core-data/           # DataStore configuration persistence & scoped MediaStore recordings repo
+├── core-shizuku/        # Shizuku bridge, AIDL UserService (UID 2000), shortcut parser & toggles
 ├── core-engine/         # AlertSliderService, RingerModeRestorer, AudioRecordingController, ActionDispatcher
-├── ui-design-system/    # Material 3 theme, OnePlus-inspired palette, SliderHardwareVisual, shared cards
-└── ui-interface/        # Screens (Dashboard, Slot Config, App/Shortcut Picker, Recordings, Setup) & NavHost
+├── ui-design-system/    # iOS OLED dark tokens, Canvas metallic slider, IosSwitch, Haze glass navbar
+└── ui-interface/        # Single-screen Home, SlotConfigBottomSheet, App Picker, Voice Memos, Settings
 ```
 
 ---
 
-## Tech Stack
-
-- **Language**: Kotlin 2.1.20
-- **UI**: Jetpack Compose + Material 3 + Navigation Compose
-- **Persistence**: Jetpack DataStore Preferences + `kotlinx.serialization`
-- **Privileged Bridge**: [Shizuku API](https://shizuku.rikka.app/) (`dev.rikka.shizuku:api` & `provider` `13.1.5`) + AIDL `UserService`
-- **SDK Targets**: `minSdk 31`, `compileSdk 36`, `targetSdk 36`
-
----
-
-## Build & Test
+## 🛠️ Build & Test
 
 ### Prerequisites
 - **JDK 17** (or JDK 21)
@@ -56,24 +119,21 @@ alert-slider/
 
 ### Commands
 ```bash
-# Run unit tests
+# Run unit tests (core-model, core-shizuku, core-engine)
 ./gradlew :core-model:test testDebugUnitTest
 
 # Build debug APK
 ./gradlew :app:assembleDebug
 
-# Install onto connected OnePlus Nord 4 5G / Ace 3V
+# Install onto connected device via ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ---
 
-## Device Setup (OxygenOS 16 / ColorOS 17)
+## 🐛 Testing & Bug Reports
 
-1. Install and start **Shizuku** on your phone via **Wireless Debugging**.
-2. Open **Alert Slider Macro → Setup** tab:
-   - Tap **Authorize** to connect Shizuku.
-   - Tap **Auto-Grant Permissions & Doze Whitelist via Shizuku** (grants Mic, Notifications, `SYSTEM_ALERT_WINDOW`, `WRITE_SETTINGS`, DND access, and Doze exemption).
-3. In **App Info → Battery usage** (for both Alert Slider Macro and Shizuku), enable **Allow background activity** and **Auto-launch**.
-4. In **Developer Options**, enable **Disable ADB authorization timeout** (and **Disable permission monitoring / system optimization** if available on your build) to prevent `com.oplus.athena` from killing Shizuku or background listeners.
-5. Open the **Slider** tab, configure **Top / Middle / Bottom**, and toggle the master switch **ON**.
+Testing on a different OnePlus or Oppo model? Please share feedback on [GitHub Issues](https://github.com/shivang-sharma-dev/alert-slider/issues) with:
+- **Device model & OxygenOS / ColorOS / Android version**
+- **Shizuku status & version**
+- **Steps to reproduce** (and whether the issue occurs with screen ON or screen OFF)
