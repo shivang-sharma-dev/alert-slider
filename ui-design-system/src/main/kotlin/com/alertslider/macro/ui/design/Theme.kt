@@ -1,64 +1,111 @@
 package com.alertslider.macro.ui.design
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
-val OnePlusRed = Color(0xFFEB0028)
-val OnePlusRedDark = Color(0xFFFF4D67)
-val EmeraldReady = Color(0xFF1DB954)
-val AmberWarn = Color(0xFFF59E0B)
+val OledBlack = Color(0xFF000000)
+val IosSurface = Color(0xFF1C1C1E)
+val IosElevated = Color(0xFF2C2C2E)
+val IosDivider = Color(0xFF38383A)
+val IosLabelPrimary = Color(0xFFFFFFFF)
+val IosLabelSecondary = Color(0xFF8E8E93)
+val IosLabelTertiary = Color(0xFF636366)
 
-private val DarkColors = darkColorScheme(
-    primary = OnePlusRedDark,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF5C0011),
-    onPrimaryContainer = Color(0xFFFFD9DF),
-    secondary = Color(0xFFCBD5E1),
-    background = Color(0xFF0E1014),
-    surface = Color(0xFF15181E),
-    surfaceVariant = Color(0xFF222732),
-    onBackground = Color(0xFFF1F5F9),
-    onSurface = Color(0xFFF1F5F9),
+val IosGreen = Color(0xFF30D158)
+val IosAmber = Color(0xFFFF9F0A)
+val IosRed = Color(0xFFFF453A)
+
+private val IosDarkColors = darkColorScheme(
+    primary = IosLabelPrimary,
+    onPrimary = OledBlack,
+    primaryContainer = IosElevated,
+    onPrimaryContainer = IosLabelPrimary,
+    secondary = IosElevated,
+    onSecondary = IosLabelPrimary,
+    background = OledBlack,
+    onBackground = IosLabelPrimary,
+    surface = IosSurface,
+    onSurface = IosLabelPrimary,
+    surfaceVariant = IosElevated,
+    onSurfaceVariant = IosLabelSecondary,
+    outline = IosDivider,
+    outlineVariant = Color(0xFF2C2C2E),
+    error = IosRed,
+    errorContainer = Color(0xFF2C1214),
+    onErrorContainer = IosRed,
 )
 
-private val LightColors = lightColorScheme(
-    primary = OnePlusRed,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDAD9),
-    onPrimaryContainer = Color(0xFF410006),
-    secondary = Color(0xFF475569),
-    background = Color(0xFFF8FAFC),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFE2E8F0),
-    onBackground = Color(0xFF0F172A),
-    onSurface = Color(0xFF0F172A),
+private val IosTypography = Typography(
+    headlineSmall = TextStyle(
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp,
+    ),
+    titleMedium = TextStyle(
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp,
+    ),
+    titleSmall = TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.1).sp,
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+    ),
+    bodySmall = TextStyle(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    labelMedium = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.2.sp,
+    ),
 )
 
 @Composable
 fun AlertSliderTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = IosDarkColors,
+        typography = IosTypography,
+        content = content,
+    )
+}
+
+@Composable
+fun OledDarkBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(OledBlack),
         content = content,
     )
 }

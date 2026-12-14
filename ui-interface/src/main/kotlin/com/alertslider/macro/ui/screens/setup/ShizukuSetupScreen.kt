@@ -1,5 +1,7 @@
 package com.alertslider.macro.ui.screens.setup
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,17 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +36,19 @@ import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.DiagnosticStatus
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.ui.contract.PlatformUiActions
-import com.alertslider.macro.ui.design.AmberWarn
-import com.alertslider.macro.ui.design.EmeraldReady
+import com.alertslider.macro.ui.design.IosAmber
+import com.alertslider.macro.ui.design.IosDivider
+import com.alertslider.macro.ui.design.IosElevated
+import com.alertslider.macro.ui.design.IosGreen
+import com.alertslider.macro.ui.design.IosLabelPrimary
+import com.alertslider.macro.ui.design.IosLabelSecondary
+import com.alertslider.macro.ui.design.IosLabelTertiary
+import com.alertslider.macro.ui.design.IosSurface
 import kotlinx.coroutines.launch
 
+/**
+ * Apple iOS Settings Dark grouped setup screen.
+ */
 @Composable
 fun ShizukuSetupScreen(
     diagnostics: DiagnosticStatus,
@@ -49,58 +60,96 @@ fun ShizukuSetupScreen(
 ) {
     val scope = rememberCoroutineScope()
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    var guideExpanded by remember { mutableStateOf(false) }
+
+    val shizukuReady = diagnostics.shizukuStatus == ShizukuStatus.READY
+    val passedCount = listOf(
+        shizukuReady,
+        diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
+        diagnostics.hasSystemAlertWindow,
+        diagnostics.hasDndPolicyAccess,
+        diagnostics.hasWriteSettings,
+        diagnostics.isBatteryOptimizationDisabled,
+    ).count { it }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Text(
-            text = "Shizuku & OxygenOS 16 / ColorOS 17 Setup",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.headlineSmall,
+                color = IosLabelPrimary,
+            )
+            Text(
+                text = "$passedCount of 6 ready",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (passedCount == 6) IosGreen else IosLabelSecondary,
+            )
+        }
 
-        val shizukuReady = diagnostics.shizukuStatus == ShizukuStatus.READY
-        ChecklistRow(
-            title = "Shizuku Service",
-            subtitle = when (diagnostics.shizukuStatus) {
-                ShizukuStatus.NOT_INSTALLED -> "Install Shizuku to unlock Shortcuts, Wi-Fi/BT toggles & BAL bypass"
-                ShizukuStatus.NOT_RUNNING -> "Open Shizuku and start via Wireless Debugging"
-                ShizukuStatus.PERMISSION_REQUIRED -> "Tap Authorize to grant Shizuku access"
-                ShizukuStatus.READY -> "Connected & Ready (UID 2000)"
-            },
-            isOk = shizukuReady,
-            actionLabel = when (diagnostics.shizukuStatus) {
-                ShizukuStatus.PERMISSION_REQUIRED -> "Authorize"
-                ShizukuStatus.READY -> null
-                else -> "Open Shizuku"
-            },
-            onActionClick = {
-                if (diagnostics.shizukuStatus == ShizukuStatus.PERMISSION_REQUIRED) {
-                    scope.launch { onRequestShizuku() }
-                } else {
-                    platformActions.openShizukuApp()
-                }
-            },
-        )
-
-        if (shizukuReady) {
-            Button(
+        // SHIZUKU SECTION
+        SettingsSection(title = "SHIZUKU BRIDGE") {
+            SettingsRow(
+                title = "Shizuku Service",
+                subtitle = when (diagnostics.shizukuStatus) {
+                    ShizukuStatus.NOT_INSTALLED -> "Not installed"
+                    ShizukuStatus.NOT_RUNNING -> "Stopped • Open Shizuku to start"
+                    ShizukuStatus.PERMISSION_REQUIRED -> "Authorization required"
+                    ShizukuStatus.READY -> "Connected (ADB UID 2000)"
+                },
+                statusText = if (shizukuReady) "Ready" else "Setup",
+                isReady = shizukuReady,
                 onClick = {
-                    scope.launch {
-                        val res = onAutoGrantViaShizuku()
-                        feedbackMessage = res.fold(
-                            onSuccess = { "All privileged permissions & Doze whitelist applied." },
-                            onFailure = { "Error: ${it.message}" },
-                        )
+                    if (diagnostics.shizukuStatus == ShizukuStatus.PERMISSION_REQUIRED) {
+                        scope.launch { onRequestShizuku() }
+                    } else {
+                        platformActions.openShizukuApp()
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Auto-Grant Permissions & Doze Whitelist via Shizuku")
+            )
+
+            if (shizukuReady && passedCount < 6) {
+                InsetDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                val res = onAutoGrantViaShizuku()
+                                feedbackMessage = res.fold(
+                                    onSuccess = { "All privileged permissions & Doze whitelist applied." },
+                                    onFailure = { "Error: ${it.message}" },
+                                )
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Auto-Grant All Permissions via Shizuku",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = IosLabelPrimary,
+                    )
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = IosLabelTertiary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
 
@@ -108,136 +157,223 @@ fun ShizukuSetupScreen(
             Text(
                 text = msg,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = IosGreen,
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
 
-        ChecklistRow(
-            title = "Mic & Notifications",
-            subtitle = "Required for background voice recording & status bar timer",
-            isOk = diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
-            actionLabel = if (diagnostics.hasMicPermission && diagnostics.hasNotificationPermission) null else "Grant",
-            onActionClick = { platformActions.requestMicAndNotificationPermissions() },
-        )
+        // PERMISSIONS SECTION
+        SettingsSection(title = "PERMISSIONS") {
+            SettingsRow(
+                title = "Mic & Notifications",
+                subtitle = "Background voice recording & timer",
+                statusText = if (diagnostics.hasMicPermission && diagnostics.hasNotificationPermission) {
+                    "Granted"
+                } else {
+                    "Allow"
+                },
+                isReady = diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
+                onClick = { platformActions.requestMicAndNotificationPermissions() },
+            )
+            InsetDivider()
+            SettingsRow(
+                title = "Display Over Other Apps",
+                subtitle = "While-in-use (WIU) exemption for Android 16/17",
+                statusText = if (diagnostics.hasSystemAlertWindow) "Granted" else "Allow",
+                isReady = diagnostics.hasSystemAlertWindow,
+                onClick = { platformActions.openOverlaySettings() },
+            )
+            InsetDivider()
+            SettingsRow(
+                title = "Do Not Disturb Access",
+                subtitle = "Silent Macro Mode & DND toggle",
+                statusText = if (diagnostics.hasDndPolicyAccess) "Granted" else "Allow",
+                isReady = diagnostics.hasDndPolicyAccess,
+                onClick = { platformActions.openDndPolicySettings() },
+            )
+            InsetDivider()
+            SettingsRow(
+                title = "Modify System Settings",
+                subtitle = "Auto-Rotation fallback access",
+                statusText = if (diagnostics.hasWriteSettings) "Granted" else "Allow",
+                isReady = diagnostics.hasWriteSettings,
+                onClick = { platformActions.openWriteSettings() },
+            )
+            InsetDivider()
+            SettingsRow(
+                title = "Unrestricted Battery",
+                subtitle = "Prevents OxygenOS background kills",
+                statusText = if (diagnostics.isBatteryOptimizationDisabled) "Granted" else "Allow",
+                isReady = diagnostics.isBatteryOptimizationDisabled,
+                onClick = { platformActions.openBatteryOptimizationSettings() },
+            )
+        }
 
-        ChecklistRow(
-            title = "Display Over Other Apps (WIU Exemption)",
-            subtitle = "Allows background recording & app launches on Android 16 / 17",
-            isOk = diagnostics.hasSystemAlertWindow,
-            actionLabel = if (diagnostics.hasSystemAlertWindow) null else "Allow",
-            onActionClick = { platformActions.openOverlaySettings() },
-        )
-
-        ChecklistRow(
-            title = "Do Not Disturb Policy Access",
-            subtitle = "Required for Silent Macro Mode restoration & DND toggle",
-            isOk = diagnostics.hasDndPolicyAccess,
-            actionLabel = if (diagnostics.hasDndPolicyAccess) null else "Allow",
-            onActionClick = { platformActions.openDndPolicySettings() },
-        )
-
-        ChecklistRow(
-            title = "Modify System Settings",
-            subtitle = "Required for Auto-Rotation toggle",
-            isOk = diagnostics.hasWriteSettings,
-            actionLabel = if (diagnostics.hasWriteSettings) null else "Allow",
-            onActionClick = { platformActions.openWriteSettings() },
-        )
-
-        ChecklistRow(
-            title = "Unrestricted Battery (Doze)",
-            subtitle = "Prevents OxygenOS 16 / ColorOS 17 (Athena) from killing the listener",
-            isOk = diagnostics.isBatteryOptimizationDisabled,
-            actionLabel = if (diagnostics.isBatteryOptimizationDisabled) null else "Disable",
-            onActionClick = { platformActions.openBatteryOptimizationSettings() },
-        )
-
-        // OxygenOS 16 / ColorOS 17 OEM Guide Card
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        ) {
-            Column(
+        // OXYGENOS 16 / COLOROS 17 SECTION
+        SettingsSection(title = "OXYGENOS 16 & COLOROS 17") {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .clickable { guideExpanded = !guideExpanded }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "OxygenOS 16 & ColorOS 17 Hardening Guide",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    text = "Background Hardening Guide",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IosLabelPrimary,
                 )
-                Text(
-                    text = "1. App Info -> Battery usage -> Allow background activity + Auto-launch (for both Alert Slider Macro & Shizuku).\n" +
-                        "2. Developer Options -> Enable \"Disable ADB authorization timeout\" and \"Disable permission monitoring / system optimization\" so Shizuku stays alive.\n" +
-                        "3. Lock this app in Recent Tasks if Athena still closes idle listeners.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = IosLabelTertiary,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { platformActions.openAppDetailsSettings() }) {
-                        Text("App Info")
-                    }
-                    OutlinedButton(onClick = { platformActions.openDeveloperOptions() }) {
-                        Text("Dev Options")
+            }
+
+            AnimatedVisibility(visible = guideExpanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "1. App Info → Battery usage → Allow background activity & Auto-launch (both Alert Slider Macro and Shizuku).\n" +
+                            "2. Developer Options → Enable \"Disable ADB authorization timeout\" and \"Disable permission monitoring / system optimization\".\n" +
+                            "3. Lock this app in Recent Tasks if Athena closes idle listeners.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = IosLabelSecondary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = IosElevated,
+                            onClick = { platformActions.openAppDetailsSettings() },
+                        ) {
+                            Text(
+                                text = "App Info",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = IosLabelPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = IosElevated,
+                            onClick = { platformActions.openDeveloperOptions() },
+                        ) {
+                            Text(
+                                text = "Dev Options",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = IosLabelPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             }
+
+            InsetDivider()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { scope.launch { onRefreshDiagnostics() } }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Refresh Diagnostics",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IosLabelPrimary,
+                )
+                Icon(
+                    Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = IosLabelTertiary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
 
-        FilledTonalButton(
-            onClick = { scope.launch { onRefreshDiagnostics() } },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Refresh Status")
-        }
-
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(96.dp))
     }
 }
 
 @Composable
-private fun ChecklistRow(
+private fun SettingsSection(
     title: String,
-    subtitle: String,
-    isOk: Boolean,
-    actionLabel: String?,
-    onActionClick: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = IosLabelSecondary,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = IosSurface,
         ) {
-            Icon(
-                imageVector = if (isOk) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
-                contentDescription = null,
-                tint = if (isOk) EmeraldReady else AmberWarn,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (actionLabel != null) {
-                FilledTonalButton(onClick = onActionClick) {
-                    Text(actionLabel)
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                content()
             }
         }
     }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    subtitle: String,
+    statusText: String,
+    isReady: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = IosLabelPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = IosLabelSecondary,
+            )
+        }
+        Text(
+            text = statusText,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = if (isReady) IosGreen else IosAmber,
+        )
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = IosLabelTertiary,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun InsetDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 16.dp),
+        thickness = 0.5.dp,
+        color = IosDivider,
+    )
 }

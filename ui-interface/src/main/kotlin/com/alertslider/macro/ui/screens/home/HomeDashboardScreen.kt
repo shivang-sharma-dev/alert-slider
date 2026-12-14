@@ -1,19 +1,21 @@
 package com.alertslider.macro.ui.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,17 +26,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.DiagnosticStatus
 import com.alertslider.macro.model.EngineLiveState
 import com.alertslider.macro.model.RecordingState
+import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
-import com.alertslider.macro.ui.design.components.DiagnosticStatusBanner
+import com.alertslider.macro.ui.design.IosAmber
+import com.alertslider.macro.ui.design.IosGreen
+import com.alertslider.macro.ui.design.IosLabelPrimary
+import com.alertslider.macro.ui.design.IosLabelSecondary
+import com.alertslider.macro.ui.design.IosRed
+import com.alertslider.macro.ui.design.IosSurface
+import com.alertslider.macro.ui.design.components.IosSwitch
 import com.alertslider.macro.ui.design.components.RecordingActiveBanner
 import com.alertslider.macro.ui.design.components.SliderHardwareVisual
-import com.alertslider.macro.ui.design.components.SlotSummaryCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -47,7 +56,6 @@ fun HomeDashboardScreen(
     onEditSlot: (SliderPosition) -> Unit,
     onTestSlot: (SliderPosition) -> Unit,
     onStopRecording: () -> Unit,
-    onOpenSetup: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,53 +74,59 @@ fun HomeDashboardScreen(
         }
     }
 
+    val isReady = diagnostics.shizukuStatus == ShizukuStatus.READY && liveState.isServiceRunning
+    val statusDotColor = if (isReady) IosGreen else IosAmber
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Master Toggle Card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        // Minimal iOS top status strip (no title bar)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(statusDotColor),
+                )
+                Text(
+                    text = liveState.lastTriggeredSummary
+                        ?: if (config.serviceEnabled) "Active" else "Paused",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = IosLabelPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (liveState.lastTriggeredSummary == null && !isReady) {
                     Text(
-                        text = "Alert Slider Macro",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = if (config.serviceEnabled) {
-                            "Listening for Nord 4 / Ace 3V slider changes"
-                        } else {
-                            "Paused • Toggle on to enable custom actions"
-                        },
+                        text = "• Check Setup",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = IosLabelSecondary,
                     )
                 }
-                Switch(
-                    checked = config.serviceEnabled,
-                    onCheckedChange = onToggleService,
-                )
             }
-        }
 
-        DiagnosticStatusBanner(
-            shizukuStatus = diagnostics.shizukuStatus,
-            isServiceRunning = liveState.isServiceRunning,
-            onSetupClick = onOpenSetup,
-        )
+            Spacer(Modifier.width(12.dp))
+
+            IosSwitch(
+                checked = config.serviceEnabled,
+                onCheckedChange = onToggleService,
+            )
+        }
 
         if (recState is RecordingState.Recording) {
             RecordingActiveBanner(
@@ -126,57 +140,34 @@ fun HomeDashboardScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.errorContainer,
+                color = IosSurface,
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = errorMsg,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = IosRed,
                     )
                     TextButton(onClick = onClearError) {
-                        Text("Dismiss")
+                        Text("Dismiss", color = IosLabelPrimary)
                     }
                 }
             }
         }
 
-        liveState.lastTriggeredSummary?.let { summary ->
-            Text(
-                text = "Last event: $summary",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-
+        // Full-height Realistic Metallic Alert Slider + iOS Grouped Slots
         SliderHardwareVisual(
             currentPosition = liveState.currentPosition,
             configuration = config,
             onPositionClicked = onEditSlot,
+            onTestPosition = onTestSlot,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
         )
-
-        Text(
-            text = "Slider Positions",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-        )
-
-        SliderPosition.entries.forEach { pos ->
-            SlotSummaryCard(
-                slot = config.slotFor(pos),
-                isCurrentPosition = liveState.currentPosition == pos,
-                onEditClick = { onEditSlot(pos) },
-                onTestClick = { onTestSlot(pos) },
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
     }
 }

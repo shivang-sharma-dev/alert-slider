@@ -10,6 +10,7 @@ composeBom = "2025.03.01"
 navigationCompose = "2.8.9"
 datastore = "1.1.4"
 shizuku = "13.1.5"
+haze = "1.5.4"
 junit = "4.13.2"
 
 [libraries]
@@ -37,6 +38,7 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
 shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
+haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
