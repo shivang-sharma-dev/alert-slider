@@ -3,6 +3,7 @@ package com.alertslider.macro.ui.screens.picker
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -61,13 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.AppShortcutInfo
 import com.alertslider.macro.model.InstalledAppInfo
 import com.alertslider.macro.model.SliderAction
-import com.alertslider.macro.ui.design.IosDivider
-import com.alertslider.macro.ui.design.IosElevated
-import com.alertslider.macro.ui.design.IosLabelPrimary
-import com.alertslider.macro.ui.design.IosLabelSecondary
-import com.alertslider.macro.ui.design.IosLabelTertiary
-import com.alertslider.macro.ui.design.IosSurface
-import com.alertslider.macro.ui.design.OledBlack
+import com.alertslider.macro.ui.design.StudioTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,6 +76,7 @@ fun AppShortcutPickerScreen(
     onActionSelected: (SliderAction) -> Unit,
     onBack: () -> Unit,
 ) {
+    val colors = StudioTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -101,262 +97,170 @@ fun AppShortcutPickerScreen(
     }
 
     val filteredApps = remember(apps, query) {
-        if (query.isBlank()) apps
-        else apps.filter {
-            it.label.contains(query, ignoreCase = true) ||
-                it.packageName.contains(query, ignoreCase = true)
+        if (query.isBlank()) {
+            apps
+        } else {
+            val q = query.trim().lowercase()
+            apps.filter {
+                it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q)
+            }
         }
     }
 
     Scaffold(
-        containerColor = OledBlack,
+        containerColor = colors.canvas,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = OledBlack),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.canvas,
+                    titleContentColor = colors.inkPrimary,
+                ),
                 title = {
                     Column {
                         Text(
                             text = if (shortcutsOnly) "Pick Shortcut" else "Pick App",
                             style = MaterialTheme.typography.titleMedium,
-                            color = IosLabelPrimary,
+                            fontWeight = FontWeight.Bold,
                         )
                         Text(
                             text = if (shortcutsOnly) {
-                                "Tap an app to view shortcuts"
+                                "Tap an app to load Shizuku shortcuts"
                             } else {
                                 "${filteredApps.size} installed apps"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = IosLabelSecondary,
+                            color = colors.inkSecondary,
                         )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = IosLabelPrimary,
+                            tint = colors.inkPrimary,
                         )
                     }
                 },
             )
         },
-    ) { innerPadding ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(padding)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search", color = IosLabelSecondary) },
+                placeholder = { Text("Search apps", color = colors.inkTertiary) },
                 leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = IosLabelSecondary)
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = colors.inkSecondary,
+                    )
                 },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
                             Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = "Clear search",
-                                tint = IosLabelSecondary,
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear",
+                                tint = colors.inkSecondary,
                             )
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = IosSurface,
-                    unfocusedContainerColor = IosSurface,
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = IosLabelPrimary,
-                    unfocusedTextColor = IosLabelPrimary,
+                    focusedContainerColor = colors.card,
+                    unfocusedContainerColor = colors.card,
+                    focusedBorderColor = colors.inkPrimary,
+                    unfocusedBorderColor = colors.border,
+                    focusedTextColor = colors.inkPrimary,
+                    unfocusedTextColor = colors.inkPrimary,
                 ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
 
             if (isLoadingApps) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = IosLabelPrimary)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = colors.inkPrimary)
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    itemsIndexed(filteredApps, key = { _, app -> app.packageName }) { index, app ->
-                        val isExpanded = expandedPackage == app.packageName
-                        val cachedIcon = iconCache[app.packageName]
-
-                        LaunchedEffect(app.packageName) {
-                            if (!iconCache.containsKey(app.packageName)) {
-                                iconCache[app.packageName] = withContext(Dispatchers.IO) {
-                                    loadAppIconBitmap(context, app.packageName)
-                                }
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (!shortcutsOnly) {
-                                        onActionSelected(
-                                            SliderAction.LaunchApp(
-                                                packageName = app.packageName,
-                                                appLabel = app.label,
-                                            ),
-                                        )
-                                    } else {
-                                        if (isExpanded) {
-                                            expandedPackage = null
-                                        } else {
-                                            expandedPackage = app.packageName
-                                            isLoadingShortcuts = true
-                                            scope.launch {
-                                                shortcutsForExpanded = fetchShortcuts(app.packageName)
-                                                isLoadingShortcuts = false
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                            color = colors.card,
+                            border = BorderStroke(1.dp, colors.border),
+                            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                filteredApps.forEachIndexed { index, app ->
+                                    LaunchedEffect(app.packageName) {
+                                        if (!iconCache.containsKey(app.packageName)) {
+                                            iconCache[app.packageName] = withContext(Dispatchers.IO) {
+                                                loadAppIconBitmap(context, app.packageName)
                                             }
                                         }
                                     }
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (cachedIcon != null) {
-                                    Image(
-                                        bitmap = cachedIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(9.dp)),
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(IosSurface),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Apps,
-                                            contentDescription = null,
-                                            tint = IosLabelSecondary,
-                                        )
-                                    }
-                                }
 
-                                Spacer(Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = app.label,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = IosLabelPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = app.packageName,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = IosLabelSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-
-                                Icon(
-                                    imageVector = if (shortcutsOnly && isExpanded) {
-                                        Icons.Rounded.ExpandMore
-                                    } else {
-                                        Icons.Rounded.ChevronRight
-                                    },
-                                    contentDescription = null,
-                                    tint = IosLabelTertiary,
-                                )
-                            }
-
-                            if (shortcutsOnly && isExpanded) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 50.dp, top = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (isLoadingShortcuts) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(22.dp),
-                                            color = IosLabelPrimary,
-                                        )
-                                    } else if (shortcutsForExpanded.isEmpty()) {
-                                        Text(
-                                            text = "No exposed shortcuts found (ensure Shizuku is ready).",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = IosLabelSecondary,
-                                        )
-                                    } else {
-                                        shortcutsForExpanded.forEach { sc ->
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = IosElevated,
-                                                onClick = {
-                                                    onActionSelected(
-                                                        SliderAction.LaunchShortcut(
-                                                            packageName = sc.packageName,
-                                                            shortcutId = sc.shortcutId,
-                                                            shortcutLabel = "${app.label}: ${sc.shortLabel}",
-                                                        ),
-                                                    )
-                                                },
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.Bolt,
-                                                        contentDescription = null,
-                                                        tint = IosLabelPrimary,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                    Column {
-                                                        Text(
-                                                            text = sc.shortLabel,
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            fontWeight = FontWeight.Medium,
-                                                            color = IosLabelPrimary,
-                                                        )
-                                                        if (sc.longLabel.isNotBlank() && sc.longLabel != sc.shortLabel) {
-                                                            Text(
-                                                                text = sc.longLabel,
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = IosLabelSecondary,
-                                                            )
-                                                        }
-                                                    }
+                                    val isExpanded = expandedPackage == app.packageName
+                                    AppPickerStudioRow(
+                                        app = app,
+                                        iconBitmap = iconCache[app.packageName],
+                                        shortcutsOnly = shortcutsOnly,
+                                        isExpanded = isExpanded,
+                                        isLoadingShortcuts = isExpanded && isLoadingShortcuts,
+                                        shortcuts = if (isExpanded) shortcutsForExpanded else emptyList(),
+                                        onClick = {
+                                            if (!shortcutsOnly) {
+                                                onActionSelected(
+                                                    SliderAction.LaunchApp(
+                                                        packageName = app.packageName,
+                                                        appLabel = app.label,
+                                                    ),
+                                                )
+                                            } else if (isExpanded) {
+                                                expandedPackage = null
+                                            } else {
+                                                expandedPackage = app.packageName
+                                                shortcutsForExpanded = emptyList()
+                                                isLoadingShortcuts = true
+                                                scope.launch {
+                                                    shortcutsForExpanded = fetchShortcuts(app.packageName)
+                                                    isLoadingShortcuts = false
                                                 }
                                             }
-                                        }
+                                        },
+                                        onSelectShortcut = { shortcut ->
+                                            onActionSelected(
+                                                SliderAction.LaunchShortcut(
+                                                    packageName = shortcut.packageName,
+                                                    shortcutId = shortcut.shortcutId,
+                                                    shortcutLabel = "${app.label}: ${shortcut.shortLabel}",
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    if (index < filteredApps.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 68.dp, end = 16.dp),
+                                            color = colors.divider,
+                                            thickness = 1.dp,
+                                        )
                                     }
                                 }
                             }
-                        }
-
-                        if (index < filteredApps.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 66.dp),
-                                thickness = 0.5.dp,
-                                color = IosDivider,
-                            )
                         }
                     }
                 }
@@ -365,21 +269,183 @@ fun AppShortcutPickerScreen(
     }
 }
 
-private fun loadAppIconBitmap(
-    context: android.content.Context,
-    packageName: String,
-): ImageBitmap? = runCatching {
-    val drawable = context.packageManager.getApplicationIcon(packageName)
-    val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
-        drawable.bitmap
-    } else {
-        val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 96
-        val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 96
-        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bmp ->
-            val canvas = Canvas(bmp)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
+@Composable
+private fun AppPickerStudioRow(
+    app: InstalledAppInfo,
+    iconBitmap: ImageBitmap?,
+    shortcutsOnly: Boolean,
+    isExpanded: Boolean,
+    isLoadingShortcuts: Boolean,
+    shortcuts: List<AppShortcutInfo>,
+    onClick: () -> Unit,
+    onSelectShortcut: (AppShortcutInfo) -> Unit,
+) {
+    val colors = StudioTheme.colors
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap,
+                    contentDescription = app.label,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surfaceSubtle),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Apps,
+                        contentDescription = null,
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Icon(
+                imageVector = if (shortcutsOnly && isExpanded) {
+                    Icons.Rounded.ExpandMore
+                } else {
+                    Icons.Rounded.ChevronRight
+                },
+                contentDescription = null,
+                tint = colors.inkTertiary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        if (shortcutsOnly && isExpanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 68.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when {
+                    isLoadingShortcuts -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = "Querying shortcuts via Shizuku...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                    }
+
+                    shortcuts.isEmpty() -> {
+                        Text(
+                            text = "No published shortcuts found (ensure Shizuku is Active).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inkTertiary,
+                        )
+                    }
+
+                    else -> {
+                        shortcuts.forEach { sc ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onSelectShortcut(sc) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = colors.surfaceSubtle,
+                                border = BorderStroke(1.dp, colors.border),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bolt,
+                                        contentDescription = null,
+                                        tint = colors.actionViolet,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = sc.shortLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colors.inkPrimary,
+                                        )
+                                        if (sc.longLabel.isNotBlank() && sc.longLabel != sc.shortLabel) {
+                                            Text(
+                                                text = sc.longLabel,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.inkSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null,
+                                        tint = colors.inkTertiary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    bitmap.asImageBitmap()
-}.getOrNull()
+}
+
+private fun loadAppIconBitmap(context: android.content.Context, packageName: String): ImageBitmap? {
+    return runCatching {
+        val drawable = context.packageManager.getApplicationIcon(packageName)
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            drawable.bitmap.asImageBitmap()
+        } else {
+            val w = drawable.intrinsicWidth.coerceIn(48, 128)
+            val h = drawable.intrinsicHeight.coerceIn(48, 128)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, w, h)
+            drawable.draw(canvas)
+            bmp.asImageBitmap()
+        }
+    }.getOrNull()
+}

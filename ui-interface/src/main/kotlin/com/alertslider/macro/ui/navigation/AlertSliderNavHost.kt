@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,8 +32,8 @@ import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.ui.contract.AlertSliderUiDependencies
 import com.alertslider.macro.ui.design.AlertSliderTheme
-import com.alertslider.macro.ui.design.OledDarkBackground
-import com.alertslider.macro.ui.design.components.FloatingGlassPillNavBar
+import com.alertslider.macro.ui.design.StudioCanvasBackground
+import com.alertslider.macro.ui.design.components.FloatingPillNavBar
 import com.alertslider.macro.ui.design.components.PillNavDestination
 import com.alertslider.macro.ui.screens.home.HomeDashboardScreen
 import com.alertslider.macro.ui.screens.picker.AppShortcutPickerScreen
@@ -83,8 +84,10 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
             )
         }
 
+        val bottomBarClearance = PaddingValues(bottom = 92.dp)
+
         Box(modifier = Modifier.fillMaxSize()) {
-            OledDarkBackground(modifier = Modifier.hazeSource(state = hazeState)) {
+            StudioCanvasBackground(modifier = Modifier.hazeSource(state = hazeState)) {
                 Scaffold(
                     containerColor = Color.Transparent,
                 ) { _ ->
@@ -112,15 +115,20 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                                             }
                                         }
                                     },
+                                    onUpdateSlot = { updated ->
+                                        scope.launch { deps.configRepository.updateSlot(updated) }
+                                    },
                                     onEditSlot = { pos ->
                                         activeSheetSlot = config.slotFor(pos)
+                                    },
+                                    onOpenPickerForSlot = { pos, shortcutsOnly ->
+                                        activeSheetSlot = config.slotFor(pos)
+                                        navController.navigate(Routes.picker(pos, shortcutsOnly))
                                     },
                                     onTestSlot = { pos -> deps.engineController.testSlot(pos) },
                                     onStopRecording = { deps.engineController.stopActiveRecording() },
                                     onClearError = { deps.engineController.clearError() },
-                                    modifier = Modifier.padding(
-                                        PaddingValues(bottom = androidx.compose.ui.unit.Dp(92f)),
-                                    ),
+                                    modifier = Modifier.padding(bottomBarClearance),
                                 )
 
                                 activeSheetSlot?.let { slotDraft ->
@@ -153,6 +161,7 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                                     onDelete = { id ->
                                         scope.launch { deps.recordingsRepository.deleteRecording(id) }
                                     },
+                                    modifier = Modifier.padding(bottomBarClearance),
                                 )
                             }
 
@@ -165,6 +174,7 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                                         deps.diagnosticsProvider.autoGrantPrivilegedPermissions()
                                     },
                                     onRefreshDiagnostics = { deps.diagnosticsProvider.refreshDiagnostics() },
+                                    modifier = Modifier.padding(bottomBarClearance),
                                 )
                             }
 
@@ -186,7 +196,12 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                                     onActionSelected = { selectedAction ->
                                         val base = activeSheetSlot?.takeIf { it.position == position }
                                             ?: config.slotFor(position)
-                                        activeSheetSlot = base.copy(action = selectedAction)
+                                        val updated = base.copy(action = selectedAction)
+                                        if (activeSheetSlot != null) {
+                                            activeSheetSlot = updated
+                                        } else {
+                                            scope.launch { deps.configRepository.updateSlot(updated) }
+                                        }
                                         navController.popBackStack()
                                     },
                                     onBack = { navController.popBackStack() },
@@ -198,7 +213,7 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
             }
 
             if (showBottomBar) {
-                FloatingGlassPillNavBar(
+                FloatingPillNavBar(
                     destinations = destinations,
                     currentRoute = currentRoute,
                     hazeState = hazeState,
