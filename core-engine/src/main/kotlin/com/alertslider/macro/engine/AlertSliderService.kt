@@ -459,7 +459,7 @@ class AlertSliderService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_STATUS_ID)
             .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-            .setContentTitle("Alert Slider Macro")
+            .setContentTitle("MacroAlerts")
             .setContentText(activeLabel)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

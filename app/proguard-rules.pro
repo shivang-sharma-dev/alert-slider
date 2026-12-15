@@ -1,2 +1,5 @@
 -keep class com.alertslider.macro.shizuku.ShizukuUserService { *; }
 -keep class com.alertslider.macro.shizuku.IShizukuUserService** { *; }
+-keep class com.alertslider.macro.model.** { *; }
+-keepattributes *Annotation*,InnerClasses
+-dontnote kotlinx.serialization.SerializationKt
