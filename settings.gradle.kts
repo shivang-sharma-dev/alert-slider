@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AlertSliderMacro"
+rootProject.name = "MacroAlerts"
 
 include(":app")
 include(":core-model")

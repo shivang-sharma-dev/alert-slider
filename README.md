@@ -1,27 +1,27 @@
 <div align="center">
 
-<img src="docs/app-icon.png" alt="Alert Slider Macro Icon" width="112" />
+<img src="docs/app-icon.png" alt="MacroAlerts Icon" width="112" />
 
-# Alert Slider Macro
+# MacroAlerts
 
 **Turn your OnePlus / Oppo 3-position Alert Slider into a hardware macro trigger — without root.**
 
 [![Platform](https://img.shields.io/badge/Android-12%20--%2017%20(API%2031%2B)-30D158?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-iOS%20Dark%20UI-000000?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Studio%20Dark%20UI-0A0A0C?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Shizuku](https://img.shields.io/badge/Shizuku-13.1.5%20(No%20Root)-2E8BFF?style=flat-square)](https://shizuku.rikka.app/)
 
-[Features](#features) • [Supported Devices](#supported-devices) • [Setup Guide](#device-setup-oxygenos-16--coloros-17) • [Architecture](#modular-architecture) • [Build](#build--test)
+[Releases](https://github.com/shivang-sharma-dev/alert-slider/releases) • [Features](#features) • [Supported Devices](#supported-devices) • [Setup Guide](#device-setup-oxygenos-16--coloros-17) • [Architecture](#modular-architecture) • [Build](#build--test)
 
 </div>
 
 ---
 
-## Why Alert Slider Macro?
+## Why MacroAlerts?
 
 The physical 3-position **Alert Slider** (`Top` / `Middle` / `Bottom`) is one of the best hardware controls on OnePlus and Oppo phones—yet stock software locks it strictly to Silent, Vibrate, and Ring.
 
-**Alert Slider Macro** unlocks all three positions for instant real-world actions—even when the screen is off—while letting **Macro Mode** restore your previous ringer mode automatically so you never miss calls by accident.
+**MacroAlerts** unlocks all three positions for instant real-world actions—even when the screen is off—while letting **Macro Mode** restore your previous ringer mode automatically so you never miss calls by accident.
 
 ---
 
@@ -34,7 +34,7 @@ The physical 3-position **Alert Slider** (`Top` / `Middle` / `Bottom`) is one of
 | **System Toggles** | Flip system hardware states in one flick | **Flashlight**, **Wi-Fi**, **Bluetooth**, **Do Not Disturb (DND)**, and **Auto-Rotation** |
 | **Macro Mode** | Keep your normal Ring/Vibrate/Silent profile | Observes `Settings.Global.alert_slider_mode` (`1`/`2`/`3`) on OxygenOS 16 with a `90ms` restore guard + debounced `RINGER_MODE_CHANGED` fallback |
 | **Screen-Off Aware** | Works reliably from your pocket | Recordings & Toggles fire immediately while locked; App/Shortcut launches wake the screen or queue until unlock (`ACTION_USER_PRESENT`) |
-| **iOS Dark Monochrome UI** | Distraction-free OLED `#000000` interface | Custom `Canvas`-drawn brushed-metal slider, `#1C1C1E` grouped cards, inline bottom-sheet editor, and dynamic `haze` Liquid Glass pill navbar |
+| **Studio Hardware Dark UI** | Distraction-free `#0A0A0C` interface | Horizontal 3-notch brushed titanium hardware rail synced to an Action-Button swipe carousel, inline quick chips, 2×3 Studio Action Sheet, and frosted `haze` pill navbar |
 
 ---
 
@@ -66,9 +66,9 @@ Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** w
 <summary><strong>OxygenOS 16 / ColorOS 17 Background Hardening Tips (Recommended)</strong></summary>
 
 OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.oplus.athena`). To keep your slider listener and Shizuku alive indefinitely:
-1. Open **App Info → Battery usage** for **both** *Alert Slider Macro* and *Shizuku*, and enable **Allow background activity** + **Auto-launch**.
+1. Open **App Info → Battery usage** for **both** *MacroAlerts* and *Shizuku*, and enable **Allow background activity** + **Auto-launch**.
 2. In **Developer Options**, enable **Disable ADB authorization timeout** (and **Disable permission monitoring** / **Disable system optimization** if present on your build).
-3. Lock **Alert Slider Macro** in Recent Tasks if idle listeners are still reclaimed.
+3. Lock **MacroAlerts** in Recent Tasks if idle listeners are still reclaimed.
 
 </details>
 
@@ -81,8 +81,8 @@ UI code is **strictly isolated** in `:ui-design-system` and `:ui-interface`—ne
 ```mermaid
 flowchart TD
     app[":app (Manifest, MainActivity, AppContainer)"]
-    ui[":ui-interface (Home, Bottom Sheet, Picker, Voice Memos, Settings)"]
-    ds[":ui-design-system (iOS OLED Theme, Metallic Slider Canvas, Glass Pill Nav)"]
+    ui[":ui-interface (Home Carousel, Action Sheet, Picker, Recordings, Setup)"]
+    ds[":ui-design-system (Studio Dark Theme, Horizontal Titanium Rail, Pill Nav)"]
     engine[":core-engine (AlertSliderService, RingerModeRestorer, AudioRecorder, Dispatcher)"]
     shizuku[":core-shizuku (ShizukuBridge, AIDL UserService UID 2000, ShortcutDumpParser)"]
     data[":core-data (DataStore ConfigRepo, MediaStore RecordingsRepo)"]
@@ -103,8 +103,8 @@ alert-slider/
 ├── core-data/           # DataStore configuration persistence & scoped MediaStore recordings repo
 ├── core-shizuku/        # Shizuku bridge, AIDL UserService (UID 2000), shortcut parser & toggles
 ├── core-engine/         # AlertSliderService, RingerModeRestorer, AudioRecordingController, ActionDispatcher
-├── ui-design-system/    # iOS OLED dark tokens, Canvas metallic slider, IosSwitch, Haze glass navbar
-└── ui-interface/        # Single-screen Home, SlotConfigBottomSheet, App Picker, Voice Memos, Settings
+├── ui-design-system/    # Studio Dark tokens, Canvas horizontal rail, StudioSwitch, Haze pill navbar
+└── ui-interface/        # Action-Button Carousel Home, Action Sheet, Picker, Recordings, Setup + Roborazzi tests
 ```
 
 ---
@@ -118,11 +118,12 @@ alert-slider/
 
 ### Commands
 ```bash
-# Run unit tests (core-model, core-shizuku, core-engine)
-./gradlew :core-model:test testDebugUnitTest
+# Run unit tests & offline Roborazzi screenshot checks
+./gradlew :core-model:test testDebugUnitTest :ui-interface:verifyRoborazziDebug
 
-# Build debug APK
-./gradlew :app:assembleDebug
+# Download latest APK from GitHub Releases, or build locally:
+./gradlew :app:assembleRelease   # signed release APK (when signing properties are present)
+./gradlew :app:assembleDebug     # debug APK
 
 # Install onto connected device via ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
