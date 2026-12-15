@@ -52,8 +52,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val PHONE_LIGHT = "w412dp-h915dp-notnight-xxhdpi"
 private const val PHONE_DARK = "w412dp-h915dp-night-xxhdpi"
+private const val PHONE_SYSTEM_LIGHT = "w412dp-h915dp-notnight-xxhdpi"
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -69,48 +69,28 @@ class AlertSliderScreensScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun home_light() = captureHome("home_light.png")
+    @Config(qualifiers = PHONE_SYSTEM_LIGHT)
+    fun home_locksDarkEvenOnSystemLight() = captureHome("home_dark.png")
 
     @Test
     @Config(qualifiers = PHONE_DARK)
     fun home_dark() = captureHome("home_dark.png")
 
     @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun homeMiddle_light() = captureHomePosition("Middle · Vibrate", "home_middle_light.png")
-
-    @Test
     @Config(qualifiers = PHONE_DARK)
     fun homeMiddle_dark() = captureHomePosition("Middle · Vibrate", "home_middle_dark.png")
-
-    @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun slotSheet_light() = captureSlotSheet("slot_sheet_light.png")
 
     @Test
     @Config(qualifiers = PHONE_DARK)
     fun slotSheet_dark() = captureSlotSheet("slot_sheet_dark.png")
 
     @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun recordings_light() = captureTab("Recordings", "recordings_light.png")
-
-    @Test
     @Config(qualifiers = PHONE_DARK)
     fun recordings_dark() = captureTab("Recordings", "recordings_dark.png")
 
     @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun setup_light() = captureTab("Setup", "setup_light.png")
-
-    @Test
     @Config(qualifiers = PHONE_DARK)
     fun setup_dark() = captureTab("Setup", "setup_dark.png")
-
-    @Test
-    @Config(qualifiers = PHONE_LIGHT)
-    fun picker_light() = capturePicker("picker_light.png")
 
     @Test
     @Config(qualifiers = PHONE_DARK)

@@ -1,7 +1,6 @@
 package com.alertslider.macro.ui.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,7 +130,7 @@ private val DarkStudioColors = StudioColors(
     navBorder = Color(0xFF2C2C33),
 )
 
-val LocalStudioColors = staticCompositionLocalOf { LightStudioColors }
+val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
 
 object StudioTheme {
     val colors: StudioColors
@@ -192,7 +191,7 @@ private val StudioTypography = Typography(
 
 @Composable
 fun AlertSliderTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val palette = if (darkTheme) DarkStudioColors else LightStudioColors
