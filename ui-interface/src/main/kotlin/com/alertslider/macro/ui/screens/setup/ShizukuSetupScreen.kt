@@ -1,6 +1,7 @@
 package com.alertslider.macro.ui.screens.setup
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,22 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alertslider.macro.model.DiagnosticStatus
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.ui.contract.PlatformUiActions
-import com.alertslider.macro.ui.design.IosAmber
-import com.alertslider.macro.ui.design.IosDivider
-import com.alertslider.macro.ui.design.IosElevated
-import com.alertslider.macro.ui.design.IosGreen
-import com.alertslider.macro.ui.design.IosLabelPrimary
-import com.alertslider.macro.ui.design.IosLabelSecondary
-import com.alertslider.macro.ui.design.IosLabelTertiary
-import com.alertslider.macro.ui.design.IosSurface
+import com.alertslider.macro.ui.design.StudioTheme
+import com.alertslider.macro.ui.design.components.StudioSpotlightBanner
+import com.alertslider.macro.ui.design.components.StudioStatusPill
 import kotlinx.coroutines.launch
 
-/**
- * Apple iOS Settings Dark grouped setup screen.
- */
 @Composable
 fun ShizukuSetupScreen(
     diagnostics: DiagnosticStatus,
@@ -58,6 +53,7 @@ fun ShizukuSetupScreen(
     onRefreshDiagnostics: suspend () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = StudioTheme.colors
     val scope = rememberCoroutineScope()
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     var guideExpanded by remember { mutableStateOf(false) }
@@ -76,61 +72,221 @@ fun ShizukuSetupScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineSmall,
-                color = IosLabelPrimary,
-            )
-            Text(
-                text = "$passedCount of 6 ready",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (passedCount == 6) IosGreen else IosLabelSecondary,
+            Column {
+                Text(
+                    text = "Setup",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.inkPrimary,
+                )
+                Text(
+                    text = "Hardware bridge & OxygenOS permissions",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkSecondary,
+                )
+            }
+            StudioStatusPill(
+                text = "$passedCount/6 Ready",
+                dotColor = if (passedCount == 6) colors.studioGreen else colors.amber,
+                isPositive = passedCount == 6,
             )
         }
 
-        // SHIZUKU SECTION
-        SettingsSection(title = "SHIZUKU BRIDGE") {
-            SettingsRow(
-                title = "Shizuku Service",
-                subtitle = when (diagnostics.shizukuStatus) {
-                    ShizukuStatus.NOT_INSTALLED -> "Not installed"
-                    ShizukuStatus.NOT_RUNNING -> "Stopped • Open Shizuku to start"
-                    ShizukuStatus.PERMISSION_REQUIRED -> "Authorization required"
-                    ShizukuStatus.READY -> "Connected (ADB UID 2000)"
-                },
-                statusText = if (shizukuReady) "Ready" else "Setup",
-                isReady = shizukuReady,
+        if (shizukuReady && passedCount < 6) {
+            StudioSpotlightBanner(
+                title = "Shizuku Ready for Auto-Grant",
+                subtitle = "Apply microphone, overlay, DND policy, and OxygenOS Doze whitelist in one tap.",
+                actionText = "Auto-Grant All Permissions",
                 onClick = {
-                    if (diagnostics.shizukuStatus == ShizukuStatus.PERMISSION_REQUIRED) {
-                        scope.launch { onRequestShizuku() }
-                    } else {
-                        platformActions.openShizukuApp()
+                    scope.launch {
+                        val res = onAutoGrantViaShizuku()
+                        feedbackMessage = res.fold(
+                            onSuccess = { "All privileged permissions & Doze whitelist applied." },
+                            onFailure = { "Auto-grant failed: ${it.message}" },
+                        )
                     }
                 },
             )
+        }
 
-            if (shizukuReady && passedCount < 6) {
-                InsetDivider()
+        feedbackMessage?.let { msg ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.studioGreenBg,
+                border = BorderStroke(1.dp, colors.studioGreen.copy(alpha = 0.3f)),
+            ) {
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.studioGreenText,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        }
+
+        // Studio Grouped Diagnostic Container
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = colors.card,
+            border = BorderStroke(1.dp, colors.border),
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SetupStudioRow(
+                    title = "Shizuku Service",
+                    subtitle = when (diagnostics.shizukuStatus) {
+                        ShizukuStatus.READY -> "Connected (ADB UID 2000)"
+                        ShizukuStatus.PERMISSION_REQUIRED -> "Running — tap to authorize"
+                        ShizukuStatus.NOT_RUNNING -> "Installed — start via Wireless Debugging"
+                        ShizukuStatus.NOT_INSTALLED -> "Install Shizuku from Play Store / GitHub"
+                    },
+                    pillText = if (shizukuReady) "Ready" else "Setup",
+                    isGranted = shizukuReady,
+                    onClick = {
+                        scope.launch {
+                            when (diagnostics.shizukuStatus) {
+                                ShizukuStatus.PERMISSION_REQUIRED, ShizukuStatus.READY -> onRequestShizuku()
+                                ShizukuStatus.NOT_RUNNING, ShizukuStatus.NOT_INSTALLED -> platformActions.openShizukuApp()
+                            }
+                        }
+                    },
+                )
+                RowDivider()
+
+                SetupStudioRow(
+                    title = "Mic & Notifications",
+                    subtitle = "Background voice recording & timer",
+                    pillText = if (diagnostics.hasMicPermission && diagnostics.hasNotificationPermission) "Granted" else "Grant",
+                    isGranted = diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
+                    onClick = { platformActions.requestMicAndNotificationPermissions() },
+                )
+                RowDivider()
+
+                SetupStudioRow(
+                    title = "Display Over Other Apps",
+                    subtitle = "Android 16/17 while-in-use (WIU) exemption",
+                    pillText = if (diagnostics.hasSystemAlertWindow) "Granted" else "Allow",
+                    isGranted = diagnostics.hasSystemAlertWindow,
+                    onClick = { platformActions.openOverlaySettings() },
+                )
+                RowDivider()
+
+                SetupStudioRow(
+                    title = "Do Not Disturb Access",
+                    subtitle = "Silent Macro Mode & DND toggle",
+                    pillText = if (diagnostics.hasDndPolicyAccess) "Granted" else "Allow",
+                    isGranted = diagnostics.hasDndPolicyAccess,
+                    onClick = { platformActions.openDndPolicySettings() },
+                )
+                RowDivider()
+
+                SetupStudioRow(
+                    title = "Modify System Settings",
+                    subtitle = "Auto-Rotation fallback access",
+                    pillText = if (diagnostics.hasWriteSettings) "Granted" else "Allow",
+                    isGranted = diagnostics.hasWriteSettings,
+                    onClick = { platformActions.openWriteSettings() },
+                )
+                RowDivider()
+
+                SetupStudioRow(
+                    title = "Unrestricted Battery",
+                    subtitle = "Prevents OxygenOS / ColorOS background kills",
+                    pillText = if (diagnostics.isBatteryOptimizationDisabled) "Granted" else "Allow",
+                    isGranted = diagnostics.isBatteryOptimizationDisabled,
+                    onClick = { platformActions.openBatteryOptimizationSettings() },
+                )
+            }
+        }
+
+        // Studio Secondary Utilities Card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = colors.card,
+            border = BorderStroke(1.dp, colors.border),
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { guideExpanded = !guideExpanded }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "OxygenOS 16 & ColorOS 17 Guide",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.inkPrimary,
+                    )
+                    Icon(
+                        imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = colors.inkSecondary,
+                    )
+                }
+
+                AnimatedVisibility(visible = guideExpanded) {
+                    Column(
+                        modifier = Modifier
+                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GuideBullet("Disable Permission Monitoring in Developer Options if Shizuku disconnects after reboot.")
+                        GuideBullet("ColorOS China ROMs: enable Auto-launch & Lock this app in Recents.")
+                        GuideBullet("Use Auto-Grant above to whitelist Battery Doze & AppOps mic access.")
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.surfaceSubtle,
+                                border = BorderStroke(1.dp, colors.border),
+                                onClick = { platformActions.openDeveloperOptions() },
+                            ) {
+                                Text(
+                                    text = "Developer Options",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.inkPrimary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.surfaceSubtle,
+                                border = BorderStroke(1.dp, colors.border),
+                                onClick = { platformActions.openAppDetailsSettings() },
+                            ) {
+                                Text(
+                                    text = "App Info",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.inkPrimary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                RowDivider()
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             scope.launch {
-                                val res = onAutoGrantViaShizuku()
-                                feedbackMessage = res.fold(
-                                    onSuccess = { "All privileged permissions & Doze whitelist applied." },
-                                    onFailure = { "Error: ${it.message}" },
-                                )
+                                onRefreshDiagnostics()
+                                feedbackMessage = "Diagnostics refreshed."
                             }
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -138,242 +294,90 @@ fun ShizukuSetupScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Auto-Grant All Permissions via Shizuku",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = IosLabelPrimary,
+                        text = "Refresh Diagnostics",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.inkPrimary,
                     )
                     Icon(
-                        Icons.Rounded.ChevronRight,
+                        imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = null,
-                        tint = IosLabelTertiary,
-                        modifier = Modifier.size(20.dp),
+                        tint = colors.inkTertiary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-            }
-        }
-
-        feedbackMessage?.let { msg ->
-            Text(
-                text = msg,
-                style = MaterialTheme.typography.bodySmall,
-                color = IosGreen,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
-
-        // PERMISSIONS SECTION
-        SettingsSection(title = "PERMISSIONS") {
-            SettingsRow(
-                title = "Mic & Notifications",
-                subtitle = "Background voice recording & timer",
-                statusText = if (diagnostics.hasMicPermission && diagnostics.hasNotificationPermission) {
-                    "Granted"
-                } else {
-                    "Allow"
-                },
-                isReady = diagnostics.hasMicPermission && diagnostics.hasNotificationPermission,
-                onClick = { platformActions.requestMicAndNotificationPermissions() },
-            )
-            InsetDivider()
-            SettingsRow(
-                title = "Display Over Other Apps",
-                subtitle = "While-in-use (WIU) exemption for Android 16/17",
-                statusText = if (diagnostics.hasSystemAlertWindow) "Granted" else "Allow",
-                isReady = diagnostics.hasSystemAlertWindow,
-                onClick = { platformActions.openOverlaySettings() },
-            )
-            InsetDivider()
-            SettingsRow(
-                title = "Do Not Disturb Access",
-                subtitle = "Silent Macro Mode & DND toggle",
-                statusText = if (diagnostics.hasDndPolicyAccess) "Granted" else "Allow",
-                isReady = diagnostics.hasDndPolicyAccess,
-                onClick = { platformActions.openDndPolicySettings() },
-            )
-            InsetDivider()
-            SettingsRow(
-                title = "Modify System Settings",
-                subtitle = "Auto-Rotation fallback access",
-                statusText = if (diagnostics.hasWriteSettings) "Granted" else "Allow",
-                isReady = diagnostics.hasWriteSettings,
-                onClick = { platformActions.openWriteSettings() },
-            )
-            InsetDivider()
-            SettingsRow(
-                title = "Unrestricted Battery",
-                subtitle = "Prevents OxygenOS background kills",
-                statusText = if (diagnostics.isBatteryOptimizationDisabled) "Granted" else "Allow",
-                isReady = diagnostics.isBatteryOptimizationDisabled,
-                onClick = { platformActions.openBatteryOptimizationSettings() },
-            )
-        }
-
-        // OXYGENOS 16 / COLOROS 17 SECTION
-        SettingsSection(title = "OXYGENOS 16 & COLOROS 17") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { guideExpanded = !guideExpanded }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Background Hardening Guide",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = IosLabelPrimary,
-                )
-                Icon(
-                    imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = IosLabelTertiary,
-                )
-            }
-
-            AnimatedVisibility(visible = guideExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = "1. App Info → Battery usage → Allow background activity & Auto-launch (both Alert Slider Macro and Shizuku).\n" +
-                            "2. Developer Options → Enable \"Disable ADB authorization timeout\" and \"Disable permission monitoring / system optimization\".\n" +
-                            "3. Lock this app in Recent Tasks if Athena closes idle listeners.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IosLabelSecondary,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = IosElevated,
-                            onClick = { platformActions.openAppDetailsSettings() },
-                        ) {
-                            Text(
-                                text = "App Info",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = IosLabelPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = IosElevated,
-                            onClick = { platformActions.openDeveloperOptions() },
-                        ) {
-                            Text(
-                                text = "Dev Options",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = IosLabelPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            InsetDivider()
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { scope.launch { onRefreshDiagnostics() } }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Refresh Diagnostics",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = IosLabelPrimary,
-                )
-                Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = IosLabelTertiary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(96.dp))
-    }
-}
-
-@Composable
-private fun SettingsSection(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = IosLabelSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = IosSurface,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                content()
             }
         }
     }
 }
 
 @Composable
-private fun SettingsRow(
+private fun RowDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = StudioTheme.colors.divider,
+        thickness = 1.dp,
+    )
+}
+
+@Composable
+private fun SetupStudioRow(
     title: String,
     subtitle: String,
-    statusText: String,
-    isReady: Boolean,
+    pillText: String,
+    isGranted: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = StudioTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = IosLabelPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.inkPrimary,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = IosLabelSecondary,
+                color = colors.inkSecondary,
             )
         }
-        Text(
-            text = statusText,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = if (isReady) IosGreen else IosAmber,
-        )
+        Surface(
+            shape = CircleShape,
+            color = if (isGranted) colors.studioGreenBg else colors.surfaceSubtle,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (isGranted) colors.studioGreen.copy(alpha = 0.35f) else colors.border,
+            ),
+        ) {
+            Text(
+                text = pillText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isGranted) colors.studioGreenText else colors.inkSecondary,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
         Icon(
-            Icons.Rounded.ChevronRight,
+            imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = IosLabelTertiary,
+            tint = colors.inkTertiary,
             modifier = Modifier.size(18.dp),
         )
     }
 }
 
 @Composable
-private fun InsetDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 16.dp),
-        thickness = 0.5.dp,
-        color = IosDivider,
+private fun GuideBullet(text: String) {
+    Text(
+        text = "• $text",
+        style = MaterialTheme.typography.bodySmall,
+        color = StudioTheme.colors.inkSecondary,
     )
 }
