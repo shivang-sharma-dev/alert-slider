@@ -73,4 +73,35 @@ class ShortcutDumpParserTest {
         assertEquals("Scan qr code", ShortcutDumpParser.labelFromId("scanQrCode"))
         assertEquals("New chat", ShortcutDumpParser.labelFromId("com.app.new_chat"))
     }
+
+    @Test
+    fun `parses real OxygenOS 16 get-shortcuts output for GPay`() {
+        val pkg = "com.google.android.apps.nbu.paisa.user"
+        val parsed = ShortcutDumpParser.parse(fixture("oxygenos16_gpay_get_shortcuts.txt"), pkg, pkg)
+        assertEquals(listOf("PAY_TO_PHONE", "RECHARGE", "QR_SCANNER", "BANK_TRANSFER"), parsed.map { it.shortcutId })
+        assertEquals("Scan any QR code", parsed[2].shortLabel)
+    }
+
+    @Test
+    fun `parses real OxygenOS 16 get-shortcuts output for ChatGPT`() {
+        val pkg = "com.openai.chatgpt"
+        val parsed = ShortcutDumpParser.parse(fixture("oxygenos16_chatgpt_get_shortcuts.txt"), pkg, pkg)
+        assertEquals(listOf("Camera", "codex", "Voice", "images"), parsed.map { it.shortcutId })
+        assertEquals("Voice", parsed[2].shortLabel)
+    }
+
+    @Test
+    fun `disabled shortcuts in android 12+ format are skipped`() {
+        val output = """
+            ShortcutInfo {id=gone, flags=0x1040 [DisMan]
+              packageName=com.x
+              shortLabel=Gone, resId=0[null]
+              disabledReason=[Version lower]
+            }
+        """.trimIndent()
+        assertEquals(0, ShortcutDumpParser.parse(output, "com.x", "com.x").size)
+    }
+
+    private fun fixture(name: String): String =
+        javaClass.classLoader!!.getResource("shortcut-dumps/$name")!!.readText()
 }

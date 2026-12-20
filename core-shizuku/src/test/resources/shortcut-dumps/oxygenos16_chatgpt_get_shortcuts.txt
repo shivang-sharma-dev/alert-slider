@@ -1,0 +1,57 @@
+ShortcutInfo {id=Camera, flags=0x2289 [DynIc-fIc-aStrLiv]
+  packageName=com.openai.chatgpt
+  activity=ComponentInfo{com.openai.chatgpt/com.openai.chatgpt.MainActivity}
+  shortLabel=Camera, resId=0[null]
+  longLabel=null, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories={actions.intent.OPEN_APP_FEATURE}
+  persons=null
+  icon=null
+  rank=1, timestamp=1797615481326
+  intents=[Intent { act=android.intent.action.VIEW dat=https://chat.com/... flg=0x10020000 pkg=com.openai.chatgpt }/PersistableBundle[{com.openai.feature.shortcut.impl.ShortcutInitializer.EXTRA_SHORTCUT=launcher_shortcut}]]
+  extras=PersistableBundle[{actions.intent.OPEN_APP_FEATURE/feature=[camera, record, vision], actions.intent.OPEN_APP_FEATURE=[feature]}]
+  iconRes=0[null], bitmapPath=/data/system_ce/0/shortcut_service/bitmaps/com.openai.chatgpt/1797615481309.png, iconUri=null}
+ShortcutInfo {id=codex, flags=0x2289 [DynIc-fIc-aStrLiv]
+  packageName=com.openai.chatgpt
+  activity=ComponentInfo{com.openai.chatgpt/com.openai.chatgpt.MainActivity}
+  shortLabel=Remote, resId=0[null]
+  longLabel=null, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories={actions.intent.OPEN_APP_FEATURE}
+  persons=null
+  icon=null
+  rank=3, timestamp=1797615481326
+  intents=[Intent { act=android.intent.action.VIEW dat=com.openai.chat://codex/... flg=0x10020000 pkg=com.openai.chatgpt }/PersistableBundle[{com.openai.feature.shortcut.impl.ShortcutInitializer.EXTRA_SHORTCUT=launcher_shortcut}]]
+  extras=PersistableBundle[{actions.intent.OPEN_APP_FEATURE/feature=[codex, remote], actions.intent.OPEN_APP_FEATURE=[feature]}]
+  iconRes=0[null], bitmapPath=/data/system_ce/0/shortcut_service/bitmaps/com.openai.chatgpt/1797615481230.png, iconUri=null}
+ShortcutInfo {id=Voice, flags=0x2289 [DynIc-fIc-aStrLiv]
+  packageName=com.openai.chatgpt
+  activity=ComponentInfo{com.openai.chatgpt/com.openai.chatgpt.MainActivity}
+  shortLabel=Voice, resId=0[null]
+  longLabel=null, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories={actions.intent.OPEN_APP_FEATURE}
+  persons=null
+  icon=null
+  rank=2, timestamp=1797615481326
+  intents=[Intent { act=android.intent.action.VIEW dat=https://chat.com/... flg=0x10020000 pkg=com.openai.chatgpt }/PersistableBundle[{com.openai.feature.shortcut.impl.ShortcutInitializer.EXTRA_SHORTCUT=launcher_shortcut}]]
+  extras=PersistableBundle[{actions.intent.OPEN_APP_FEATURE/feature=[voice, speech], actions.intent.OPEN_APP_FEATURE=[feature]}]
+  iconRes=0[null], bitmapPath=/data/system_ce/0/shortcut_service/bitmaps/com.openai.chatgpt/1797615481243.png, iconUri=null}
+ShortcutInfo {id=images, flags=0x2289 [DynIc-fIc-aStrLiv]
+  packageName=com.openai.chatgpt
+  activity=ComponentInfo{com.openai.chatgpt/com.openai.chatgpt.MainActivity}
+  shortLabel=Images, resId=0[null]
+  longLabel=null, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories={actions.intent.OPEN_APP_FEATURE}
+  persons=null
+  icon=null
+  rank=0, timestamp=1797615481316
+  intents=[Intent { act=android.intent.action.VIEW dat=https://chatgpt.com/... flg=0x10020000 pkg=com.openai.chatgpt }/PersistableBundle[{com.openai.feature.shortcut.impl.ShortcutInitializer.EXTRA_SHORTCUT=launcher_shortcut}]]
+  extras=PersistableBundle[{actions.intent.OPEN_APP_FEATURE/feature=[images, image generation, create image], actions.intent.OPEN_APP_FEATURE=[feature]}]
+  iconRes=0[null], bitmapPath=/data/system_ce/0/shortcut_service/bitmaps/com.openai.chatgpt/1797615481326.png, iconUri=null}
+Success

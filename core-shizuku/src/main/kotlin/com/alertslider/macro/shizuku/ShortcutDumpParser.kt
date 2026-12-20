@@ -20,7 +20,7 @@ internal object ShortcutDumpParser {
     private val shortLabelRegex = Regex("""shortLabel=(.*?)(?=,\s*[a-zA-Z]+=|\s*}|\n|$)""")
     private val longLabelRegex = Regex("""longLabel=(.*?)(?=,\s*[a-zA-Z]+=|\s*}|\n|$)""")
     private val flagsTagsRegex = Regex("""flags=0x[0-9a-fA-F]+\s*\[([^\]]*)]""")
-    private val disabledReasonRegex = Regex("""disabledReason=(\d+)""")
+    private val disabledReasonRegex = Regex("""disabledReason=(\d+|\[[^\]]*])""")
 
     /**
      * @param filterPackage only keep shortcuts of this package (blank keeps all).
@@ -79,10 +79,12 @@ internal object ShortcutDumpParser {
 
     private fun isDisabled(text: String): Boolean {
         if (text.contains("isEnabled=false")) return true
-        val reason = disabledReasonRegex.find(text)?.groupValues?.get(1)?.toIntOrNull()
-        if (reason != null && reason != 0) return true
-        val tags = flagsTagsRegex.find(text)?.groupValues?.get(1)?.split(' ').orEmpty()
-        return "Dis" in tags
+        // Android 12+: `disabledReason=[Not disabled]` / `[By app]`; older: `disabledReason=0`.
+        val reason = disabledReasonRegex.find(text)?.groupValues?.get(1)
+        if (reason != null && reason != "0" && reason != "[Not disabled]") return true
+        // Flag tags are concatenated, e.g. `[DynIc-rStr]`; a disabled shortcut carries `Dis`.
+        val tags = flagsTagsRegex.find(text)?.groupValues?.get(1).orEmpty()
+        return tags.contains("Dis")
     }
 
     private fun cleanLabel(raw: String?): String {

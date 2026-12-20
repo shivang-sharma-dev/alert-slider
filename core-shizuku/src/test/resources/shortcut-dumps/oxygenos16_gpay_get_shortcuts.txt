@@ -1,0 +1,57 @@
+ShortcutInfo {id=PAY_TO_PHONE, flags=0x85 [DynIc-rStr]
+  packageName=com.google.android.apps.nbu.paisa.user
+  activity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity}
+  shortLabel=Pay phone number, resId=0[null]
+  longLabel=Pay phone number, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories=null
+  persons=null
+  icon=null
+  rank=1, timestamp=1797745878418
+  intents=[Intent { act=android.intent.action.RUN cat=[android.intent.category.LAUNCHER] flg=0x30000000 pkg=com.google.android.apps.nbu.paisa.user cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity }/PersistableBundle[{some unique action key=PAY_TO_PHONE}]]
+  extras=null
+  iconRes=2131231244[drawable/quantum_gm_ic_open_in_phone_gm_blue_48], bitmapPath=null, iconUri=null}
+ShortcutInfo {id=RECHARGE, flags=0x85 [DynIc-rStr]
+  packageName=com.google.android.apps.nbu.paisa.user
+  activity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity}
+  shortLabel=Mobile recharge, resId=0[null]
+  longLabel=Mobile recharge, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories=null
+  persons=null
+  icon=null
+  rank=2, timestamp=1797745878422
+  intents=[Intent { act=android.intent.action.RUN cat=[android.intent.category.LAUNCHER] flg=0x30000000 pkg=com.google.android.apps.nbu.paisa.user cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity }/PersistableBundle[{some unique action key=RECHARGE}]]
+  extras=null
+  iconRes=2131231240[drawable/quantum_gm_ic_charging_station_gm_blue_48], bitmapPath=null, iconUri=null}
+ShortcutInfo {id=QR_SCANNER, flags=0x85 [DynIc-rStr]
+  packageName=com.google.android.apps.nbu.paisa.user
+  activity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity}
+  shortLabel=Scan any QR code, resId=0[null]
+  longLabel=Scan any QR code, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories=null
+  persons=null
+  icon=null
+  rank=0, timestamp=1797745878422
+  intents=[Intent { act=android.intent.action.RUN cat=[android.intent.category.LAUNCHER] flg=0x30000000 pkg=com.google.android.apps.nbu.paisa.user cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity }/PersistableBundle[{some unique action key=QR_SCANNER}]]
+  extras=null
+  iconRes=2131231245[drawable/quantum_gm_ic_qr_code_scanner_gm_blue_48], bitmapPath=null, iconUri=null}
+ShortcutInfo {id=BANK_TRANSFER, flags=0x85 [DynIc-rStr]
+  packageName=com.google.android.apps.nbu.paisa.user
+  activity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity}
+  shortLabel=Bank transfer, resId=0[null]
+  longLabel=Bank transfer, resId=0[null]
+  disabledMessage=null, resId=0[null]
+  disabledReason=[Not disabled]
+  categories=null
+  persons=null
+  icon=null
+  rank=3, timestamp=1797745878422
+  intents=[Intent { act=android.intent.action.RUN cat=[android.intent.category.LAUNCHER] flg=0x30000000 pkg=com.google.android.apps.nbu.paisa.user cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.LauncherActivity }/PersistableBundle[{some unique action key=BANK_TRANSFER}]]
+  extras=null
+  iconRes=2131231238[drawable/quantum_gm_ic_account_balance_gm_blue_48], bitmapPath=null, iconUri=null}
+Success
