@@ -20,4 +20,57 @@ class ShortcutDumpParserTest {
         assertEquals("new_note", parsed.first().shortcutId)
         assertEquals("New Note", parsed.first().shortLabel)
     }
+
+    @Test
+    fun `parses android 12+ multi line blocks with hex flags and resource labels`() {
+        val sampleDump = """
+            User: 0
+              Package: com.google.android.apps.nbu.paisa.user  UID: 10234
+                Shortcuts:
+                  ShortcutInfo {id=scan_qr
+                    flags=0x420 [Man Ena Ic]
+                    packageName=com.google.android.apps.nbu.paisa.user
+                    activity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.example.Main}
+                    shortLabel=Scan any QR code, resId=2131952000[string/scan_qr]
+                    longLabel=null, resId=0[null]
+                    disabledMessage=null, resId=0[null]
+                    disabledReason=0
+                    intents=[Intent { act=android.intent.action.VIEW (has extras) }/]
+                  }
+                  ShortcutInfo {id=tap_to_pay
+                    flags=0x420 [Man Ena Ic]
+                    packageName=com.google.android.apps.nbu.paisa.user
+                    shortLabel=null, resId=2131952001[string/tap]
+                    disabledReason=0
+                  }
+                  ShortcutInfo {id=old_one
+                    flags=0x4040 [Dis Man]
+                    packageName=com.google.android.apps.nbu.paisa.user
+                    shortLabel=Old, resId=0[null]
+                    disabledReason=1
+                  }
+        """.trimIndent()
+
+        val parsed = ShortcutDumpParser.parse(sampleDump, filterPackage = "com.google.android.apps.nbu.paisa.user")
+        assertEquals(listOf("scan_qr", "tap_to_pay"), parsed.map { it.shortcutId })
+        assertEquals("Scan any QR code", parsed[0].shortLabel)
+        assertEquals("Tap to pay", parsed[1].shortLabel)
+    }
+
+    @Test
+    fun `get-shortcuts output without package header uses default package`() {
+        val output = """
+            ShortcutInfo {id=voice_mode, flags=0x1 [Dyn], packageName=com.openai.chatgpt, shortLabel=Voice, longLabel=Start voice mode}
+        """.trimIndent()
+        val parsed = ShortcutDumpParser.parse(output, filterPackage = "com.openai.chatgpt", defaultPackage = "com.openai.chatgpt")
+        assertEquals(1, parsed.size)
+        assertEquals("Voice", parsed.first().shortLabel)
+        assertEquals("Start voice mode", parsed.first().longLabel)
+    }
+
+    @Test
+    fun `labels from ids are readable`() {
+        assertEquals("Scan qr code", ShortcutDumpParser.labelFromId("scanQrCode"))
+        assertEquals("New chat", ShortcutDumpParser.labelFromId("com.app.new_chat"))
+    }
 }

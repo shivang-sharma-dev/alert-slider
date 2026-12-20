@@ -78,6 +78,10 @@ class AlertSliderScreensScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE_DARK)
+    fun homeStockOff_dark() = captureHome("home_stock_off_dark.png", stockEnabled = false)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
     fun homeMiddle_dark() = captureHomePosition("Middle · Vibrate", "home_middle_dark.png")
 
     @Test
@@ -96,8 +100,8 @@ class AlertSliderScreensScreenshotTest {
     @Config(qualifiers = PHONE_DARK)
     fun picker_dark() = capturePicker("picker_dark.png")
 
-    private fun captureHome(fileName: String) {
-        val deps = createFakeDependencies()
+    private fun captureHome(fileName: String, stockEnabled: Boolean = true) {
+        val deps = createFakeDependencies(stockEnabled)
         composeRule.setContent {
             AlertSliderApp(deps = deps)
         }
@@ -176,25 +180,23 @@ class AlertSliderScreensScreenshotTest {
 
     private fun filePath(name: String) = "src/test/screenshots/$name"
 
-    private fun createFakeDependencies(): AlertSliderUiDependencies {
+    private fun createFakeDependencies(stockEnabled: Boolean = true): AlertSliderUiDependencies {
         val configFlow = MutableStateFlow(
             SliderConfiguration(
                 serviceEnabled = true,
+                stockSliderBehaviorEnabled = stockEnabled,
                 slots = mapOf(
                     SliderPosition.TOP to SlotConfig(
                         position = SliderPosition.TOP,
                         action = SliderAction.VoiceRecording(RecordingTriggerMode.HOLD_IN_POSITION),
-                        restorePreviousRingerMode = true,
                     ),
                     SliderPosition.MIDDLE to SlotConfig(
                         position = SliderPosition.MIDDLE,
                         action = SliderAction.SystemToggle(SystemToggleType.FLASHLIGHT),
-                        restorePreviousRingerMode = true,
                     ),
                     SliderPosition.BOTTOM to SlotConfig(
                         position = SliderPosition.BOTTOM,
                         action = SliderAction.LaunchApp("com.spotify.music", "Spotify"),
-                        restorePreviousRingerMode = false,
                     ),
                 ),
             ),
@@ -257,6 +259,9 @@ class AlertSliderScreensScreenshotTest {
             }
             override suspend fun setServiceEnabled(enabled: Boolean) {
                 configFlow.value = configFlow.value.copy(serviceEnabled = enabled)
+            }
+            override suspend fun setStockSliderBehaviorEnabled(enabled: Boolean) {
+                configFlow.value = configFlow.value.copy(stockSliderBehaviorEnabled = enabled)
             }
         }
         val recRepo = object : RecordingsRepository {

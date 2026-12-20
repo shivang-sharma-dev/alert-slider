@@ -405,7 +405,7 @@ fun SliderAction.actionIcon(): ImageVector = when (this) {
 }
 
 fun SliderAction.heroTitle(): String = when (this) {
-    SliderAction.None -> "Default Ringer"
+    SliderAction.None -> "No Macro"
     is SliderAction.VoiceRecording -> "Voice Recording"
     is SliderAction.SystemToggle -> toggleType.displayName
     is SliderAction.LaunchApp -> appLabel
@@ -414,7 +414,7 @@ fun SliderAction.heroTitle(): String = when (this) {
 }
 
 fun SliderAction.shortSummary(): String = when (this) {
-    SliderAction.None -> "Native OxygenOS ringer behavior"
+    SliderAction.None -> "Nothing runs in this position"
     is SliderAction.VoiceRecording -> when (triggerMode) {
         RecordingTriggerMode.HOLD_IN_POSITION -> "Hold in slot to record • Slide away to save"
         RecordingTriggerMode.TOGGLE -> "Toggle mode • Slide in again or tap Stop"

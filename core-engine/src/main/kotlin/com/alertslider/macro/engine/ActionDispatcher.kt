@@ -1,5 +1,8 @@
 package com.alertslider.macro.engine
 
+import com.alertslider.macro.model.AppShortcutInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
@@ -70,6 +73,7 @@ class ActionDispatcher(
 ) {
     private var torchEnabled = false
     private var pendingLaunchAction: SliderAction? = null
+    private val manifestShortcutReader = ManifestShortcutReader(context)
 
     private val cameraManager: CameraManager? by lazy {
         context.getSystemService(CameraManager::class.java)?.also { cm ->
@@ -309,14 +313,7 @@ class ActionDispatcher(
                 }
             }
 
-            is SliderAction.LaunchShortcut -> {
-                val ok = shizukuBridge.launchShortcut(action.packageName, action.shortcutId)
-                if (ok) {
-                    DispatchOutcome(summary = "Opened shortcut: ${action.shortcutLabel}")
-                } else {
-                    DispatchOutcome(error = "Shortcut launch requires Shizuku running")
-                }
-            }
+            is SliderAction.LaunchShortcut -> launchShortcut(action)
 
             is SliderAction.LaunchDeepLink -> {
                 val ok = shizukuBridge.launchDeepLink(action.uri) ||
@@ -329,6 +326,43 @@ class ActionDispatcher(
             }
 
             else -> DispatchOutcome()
+        }
+    }
+
+    /**
+     * 1. Ask the system shortcut service (ILauncherApps via Shizuku), which handles dynamic and
+     *    pinned shortcuts. 2. Replay the manifest shortcut's intent through the Shizuku shell,
+     *    then from this app. 3. Open the app so the slide still does something.
+     */
+    private suspend fun launchShortcut(action: SliderAction.LaunchShortcut): DispatchOutcome {
+        if (shizukuBridge.launchShortcut(action.packageName, action.shortcutId)) {
+            return DispatchOutcome(summary = "Opened shortcut: ${action.shortcutLabel}")
+        }
+
+        val manifestIntent = withContext(Dispatchers.IO) {
+            manifestShortcutReader.find(action.packageName, action.shortcutId)?.intents?.lastOrNull()
+        }
+        if (manifestIntent != null) {
+            val shellOutput = shizukuBridge.runShell(manifestIntent.toAmStartCommand())
+            if (isAmStartSuccess(shellOutput)) {
+                return DispatchOutcome(summary = "Opened shortcut: ${action.shortcutLabel}")
+            }
+            val direct = runCatching {
+                context.startActivity(manifestIntent.toIntent())
+                true
+            }.getOrDefault(false)
+            if (direct) {
+                return DispatchOutcome(summary = "Opened shortcut: ${action.shortcutLabel}")
+            }
+        }
+
+        return if (shizukuBridge.launchApp(action.packageName) || launchAppFallback(action.packageName)) {
+            DispatchOutcome(
+                summary = "Opened app",
+                error = "Couldn't open the \"${action.shortcutLabel}\" shortcut directly, so the app was opened instead",
+            )
+        } else {
+            DispatchOutcome(error = "Shortcut launch requires Shizuku running")
         }
     }
 
@@ -354,3 +388,29 @@ class ActionDispatcher(
         else -> "Action"
     }
 }
+
+/** `am start` exits 0 even for some failures, so also check what it printed. */
+internal fun isAmStartSuccess(shellOutput: String?): Boolean {
+    if (shellOutput == null || !shellOutput.startsWith("EXIT=0")) return false
+    val failureMarkers = listOf("Error:", "Error type", "Exception", "Permission Denial", "unable to resolve")
+    return failureMarkers.none { shellOutput.contains(it, ignoreCase = true) }
+}
+
+/** Manifest shortcuts first, then service-only ones; service labels fill blanks. */
+internal fun mergeShortcuts(
+    fromManifest: List<AppShortcutInfo>,
+    fromService: List<AppShortcutInfo>,
+): List<AppShortcutInfo> {
+    val serviceById = fromService.associateBy { it.shortcutId }
+    val manifestIds = fromManifest.map { it.shortcutId }.toSet()
+    val enrichedManifest = fromManifest.map { manifest ->
+        val service = serviceById[manifest.shortcutId]
+        if (service != null && manifest.shortLabel == manifest.shortcutId && service.shortLabel.isNotBlank()) {
+            manifest.copy(shortLabel = service.shortLabel)
+        } else {
+            manifest
+        }
+    }
+    return enrichedManifest + fromService.filter { it.shortcutId !in manifestIds }
+}
+

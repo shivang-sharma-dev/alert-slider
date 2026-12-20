@@ -39,7 +39,8 @@ class ShizukuUserService : IShizukuUserService.Stub() {
 
     @SuppressLint("PrivateApi")
     override fun launchShortcut(packageName: String, shortcutId: String, userId: Int): Boolean {
-        val binderSuccess = runCatching {
+        // Returns false when the binder call fails; the caller then tries the manifest intent.
+        return runCatching {
             val smClass = Class.forName("android.os.ServiceManager")
             val getService = smClass.getMethod("getService", String::class.java)
             val binder = getService.invoke(null, "launcherapps") as? IBinder ?: return@runCatching false
@@ -48,11 +49,23 @@ class ShizukuUserService : IShizukuUserService.Stub() {
             val asInterface = stubClass.getMethod("asInterface", IBinder::class.java)
             val launcherApps = asInterface.invoke(null, binder) ?: return@runCatching false
 
-            val startShortcutMethod = launcherApps.javaClass.methods.firstOrNull {
-                it.name == "startShortcut" && it.parameterCount == 6
-            } ?: return@runCatching false
-
-            startShortcutMethod.invoke(
+            val methods = launcherApps.javaClass.methods.filter { it.name == "startShortcut" }
+            // Android 11+: startShortcut(callingPkg, pkg, featureId, id, sourceBounds, options, userId)
+            methods.firstOrNull { it.parameterCount == 7 }?.let { method ->
+                return@runCatching method.invoke(
+                    launcherApps,
+                    "com.android.shell",
+                    packageName,
+                    null as String?,
+                    shortcutId,
+                    null as Rect?,
+                    null as Bundle?,
+                    userId,
+                ) as? Boolean ?: true
+            }
+            // Android 10 and older: startShortcut(callingPkg, pkg, id, sourceBounds, options, userId)
+            val legacy = methods.firstOrNull { it.parameterCount == 6 } ?: return@runCatching false
+            legacy.invoke(
                 launcherApps,
                 "com.android.shell",
                 packageName,
@@ -62,11 +75,6 @@ class ShizukuUserService : IShizukuUserService.Stub() {
                 userId,
             ) as? Boolean ?: true
         }.getOrDefault(false)
-
-        if (binderSuccess) return true
-
-        // Fallback: start main launcher activity via am start if direct shortcut binder signature differs
-        return launchComponent(packageName)
     }
 
     override fun launchComponent(componentOrPackage: String): Boolean {
@@ -87,9 +95,16 @@ class ShizukuUserService : IShizukuUserService.Stub() {
     }
 
     override fun queryShortcutsJson(targetPackage: String): String {
-        val rawDump = runShellCommand("dumpsys shortcut")
-        val parsed = ShortcutDumpParser.parse(rawDump, targetPackage)
-        return json.encodeToString(parsed.map { SerializableShortcut.from(it) })
+        val safePkg = shellQuote(targetPackage)
+        // Manifest (1) + dynamic (2) + pinned (4) + cached (8) shortcuts of one package.
+        val direct = ShortcutDumpParser.parse(
+            dumpOutput = runShellCommand("cmd shortcut get-shortcuts --user 0 --flags 15 $safePkg"),
+            filterPackage = targetPackage,
+            defaultPackage = targetPackage,
+        )
+        val fromDump = ShortcutDumpParser.parse(runShellCommand("dumpsys shortcut"), targetPackage)
+        val merged = (direct + fromDump).distinctBy { it.shortcutId }
+        return json.encodeToString(merged.map { SerializableShortcut.from(it) })
     }
 
     override fun destroy() {

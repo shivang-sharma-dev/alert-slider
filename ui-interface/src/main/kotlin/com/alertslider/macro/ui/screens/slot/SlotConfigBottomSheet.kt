@@ -74,7 +74,7 @@ private enum class ActionCategory(
     LAUNCH_APP("Open App", "Instant Launch", Icons.Rounded.Apps),
     LAUNCH_SHORTCUT("App Shortcut", "Via Shizuku", Icons.Rounded.Bolt),
     DEEP_LINK("Deep Link", "Custom URI", Icons.Rounded.Link),
-    NONE("Default Only", "Native Ringer", Icons.Rounded.VolumeUp),
+    NONE("No Macro", "Slider sound only", Icons.Rounded.VolumeUp),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -125,9 +125,6 @@ fun SlotConfigBottomSheet(
     var deepLinkLabel by remember(initialSlot) {
         mutableStateOf((initialSlot.action as? SliderAction.LaunchDeepLink)?.label ?: "")
     }
-    var restoreRinger by remember(initialSlot) {
-        mutableStateOf(initialSlot.restorePreviousRingerMode)
-    }
     var wakeScreen by remember(initialSlot) {
         mutableStateOf(initialSlot.wakeScreenForLaunch)
     }
@@ -152,7 +149,6 @@ fun SlotConfigBottomSheet(
 
     fun buildDraftSlot() = initialSlot.copy(
         action = buildDraftAction(),
-        restorePreviousRingerMode = restoreRinger,
         wakeScreenForLaunch = wakeScreen,
     )
 
@@ -342,33 +338,6 @@ fun SlotConfigBottomSheet(
                 }
 
                 ActionCategory.NONE -> Unit
-            }
-
-            if (selectedCategory != ActionCategory.NONE) {
-                HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = "Macro Mode (Restore Ringer)",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.inkPrimary,
-                        )
-                        Text(
-                            text = "Runs action and restores Ring/Vibrate/Silent",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.inkSecondary,
-                        )
-                    }
-                    StudioSwitch(
-                        checked = restoreRinger,
-                        onCheckedChange = { restoreRinger = it },
-                    )
-                }
             }
 
             if (selectedCategory in listOf(

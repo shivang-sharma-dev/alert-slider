@@ -79,8 +79,18 @@ class AndroidDiagnosticsProvider(
             .sortedBy { it.label.lowercase() }
     }
 
+    private val manifestShortcutReader = ManifestShortcutReader(context)
+
+    /**
+     * Manifest shortcuts (read directly, no Shizuku needed) plus the dynamic / pinned ones the
+     * system shortcut service knows about (via Shizuku).
+     */
     override suspend fun fetchAppShortcuts(packageName: String): List<AppShortcutInfo> {
-        return shizukuBridge.queryShortcuts(packageName)
+        val fromManifest = withContext(Dispatchers.IO) {
+            manifestShortcutReader.read(packageName).map { it.info }
+        }
+        val fromService = shizukuBridge.queryShortcuts(packageName)
+        return mergeShortcuts(fromManifest, fromService)
     }
 
     private fun readStatus(): DiagnosticStatus {

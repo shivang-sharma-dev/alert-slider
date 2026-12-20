@@ -72,13 +72,19 @@ sealed interface SliderAction {
 data class SlotConfig(
     val position: SliderPosition,
     val action: SliderAction = SliderAction.None,
-    val restorePreviousRingerMode: Boolean = false,
     val wakeScreenForLaunch: Boolean = false,
 )
 
 @Serializable
 data class SliderConfiguration(
     val serviceEnabled: Boolean = false,
+    /**
+     * When true the slider keeps its stock OxygenOS / ColorOS ringer behaviour
+     * (Top = Silent, Middle = Vibrate, Bottom = Ring) and any assigned macro runs on top.
+     * When false the app reverts every slider-driven ringer change, so a position only
+     * does something if a macro is assigned to it.
+     */
+    val stockSliderBehaviorEnabled: Boolean = true,
     val slots: Map<SliderPosition, SlotConfig> = defaultSlots(),
 ) {
     fun slotFor(position: SliderPosition): SlotConfig =

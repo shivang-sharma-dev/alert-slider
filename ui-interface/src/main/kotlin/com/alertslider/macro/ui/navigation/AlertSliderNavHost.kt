@@ -115,6 +115,9 @@ fun AlertSliderApp(deps: AlertSliderUiDependencies) {
                                             }
                                         }
                                     },
+                                    onToggleStockBehavior = { enabled ->
+                                        scope.launch { deps.configRepository.setStockSliderBehaviorEnabled(enabled) }
+                                    },
                                     onUpdateSlot = { updated ->
                                         scope.launch { deps.configRepository.updateSlot(updated) }
                                     },

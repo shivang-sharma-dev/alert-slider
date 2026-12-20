@@ -62,7 +62,7 @@ interface EngineServiceDependencies {
 /**
  * Persistent ForegroundService listening to Alert Slider changes and unlock events.
  * Prefers OxygenOS / ColorOS `Settings.Global.alert_slider_mode` ContentObserver (immune to
- * Macro Mode ringer loops) and falls back to deduplicated `RINGER_MODE_CHANGED` broadcasts.
+ * ringer restore loops) and falls back to deduplicated `RINGER_MODE_CHANGED` broadcasts.
  */
 class AlertSliderService : Service() {
 
@@ -103,9 +103,8 @@ class AlertSliderService : Service() {
             val transition = ringerRestorer.onHardwareSliderModeChanged(
                 hardwarePosition = pos,
                 serviceEnabled = latestConfig.serviceEnabled,
-            ) { slotPos ->
-                latestConfig.slotFor(slotPos)
-            }
+                stockBehaviorEnabled = latestConfig.stockSliderBehaviorEnabled,
+            )
             processTransition(transition)
         }
     }
@@ -115,17 +114,22 @@ class AlertSliderService : Service() {
             when (intent?.action) {
                 AudioManager.RINGER_MODE_CHANGED_ACTION,
                 "android.media.INTERNAL_RINGER_MODE_CHANGED_ACTION" -> {
-                    if (isInitialStickyBroadcast || usingHardwareSliderSetting) return
+                    if (isInitialStickyBroadcast) return
                     val mode = intent.getIntExtra(
                         AudioManager.EXTRA_RINGER_MODE,
                         audioManager.ringerMode,
                     )
+                    if (usingHardwareSliderSetting) {
+                        // Slider position comes from alert_slider_mode; ringer broadcasts only
+                        // tell us which mode the user wants kept while stock behaviour is off.
+                        ringerRestorer.onExternalRingerModeChanged(mode)
+                        return
+                    }
                     val transition = ringerRestorer.onRingerModeChanged(
                         newRingerMode = mode,
                         serviceEnabled = latestConfig.serviceEnabled,
-                    ) { pos ->
-                        latestConfig.slotFor(pos)
-                    }
+                        stockBehaviorEnabled = latestConfig.stockSliderBehaviorEnabled,
+                    )
                     processTransition(transition)
                 }
 
@@ -258,7 +262,7 @@ class AlertSliderService : Service() {
                 updateNotification()
 
                 // OxygenOS 16 may apply its own ringer update slightly after writing alert_slider_mode;
-                // verify shortly afterwards so Macro Mode restoration reliably sticks.
+                // verify shortly afterwards so the ringer restore reliably sticks.
                 transition.targetRestoredRingerMode?.let { targetMode ->
                     ringerRestoreEnsureJob?.cancel()
                     ringerRestoreEnsureJob = serviceScope.launch {

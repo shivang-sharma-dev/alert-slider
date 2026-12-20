@@ -81,6 +81,7 @@ fun HomeDashboardScreen(
     liveState: EngineLiveState,
     diagnostics: DiagnosticStatus,
     onToggleService: (Boolean) -> Unit,
+    onToggleStockBehavior: (Boolean) -> Unit,
     onUpdateSlot: (SlotConfig) -> Unit,
     onEditSlot: (SliderPosition) -> Unit,
     onOpenPickerForSlot: (position: SliderPosition, shortcutsOnly: Boolean) -> Unit,
@@ -209,6 +210,12 @@ fun HomeDashboardScreen(
             }
         }
 
+        StockSliderBehaviorRow(
+            enabled = config.stockSliderBehaviorEnabled,
+            onToggle = onToggleStockBehavior,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+
         // Focal Horizontal 3-Position Metallic Hardware Rail
         HorizontalHardwareRail(
             selectedPosition = selectedPosition,
@@ -234,6 +241,7 @@ fun HomeDashboardScreen(
             val slot = config.slotFor(pos)
             HeroSlotCard(
                 slot = slot,
+                stockBehaviorEnabled = config.stockSliderBehaviorEnabled,
                 isHardwareActive = pos == liveState.currentPosition && liveState.isServiceRunning,
                 onUpdateSlot = onUpdateSlot,
                 onChangeAction = { onEditSlot(pos) },
@@ -248,6 +256,7 @@ fun HomeDashboardScreen(
 @Composable
 private fun HeroSlotCard(
     slot: SlotConfig,
+    stockBehaviorEnabled: Boolean,
     isHardwareActive: Boolean,
     onUpdateSlot: (SlotConfig) -> Unit,
     onChangeAction: () -> Unit,
@@ -494,7 +503,7 @@ private fun HeroSlotCard(
 
                     SliderAction.None -> {
                         Text(
-                            text = "Tap Configure below to bind a macro",
+                            text = "Optional: tap Configure below to bind a macro",
                             fontSize = 12.sp,
                             color = colors.inkTertiary,
                         )
@@ -506,33 +515,19 @@ private fun HeroSlotCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Inline Macro Mode restore switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = "Macro Mode (Restore Ringer)",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (action is SliderAction.None) colors.inkTertiary else colors.inkPrimary,
-                    )
-                    Text(
-                        text = "Restores Ring/Vibrate/Silent right after action",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.inkTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                StudioSwitch(
-                    checked = slot.restorePreviousRingerMode && action !is SliderAction.None,
-                    onCheckedChange = { enabled ->
-                        if (action !is SliderAction.None) {
-                            onUpdateSlot(slot.copy(restorePreviousRingerMode = enabled))
-                        }
-                    },
+            // What the ringer does in this position (global stock behaviour)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Ringer",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.inkPrimary,
+                )
+                Text(
+                    text = slotRingerSummary(slot, stockBehaviorEnabled),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -561,6 +556,53 @@ private fun HeroSlotCard(
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
+        }
+    }
+}
+
+private fun slotRingerSummary(slot: SlotConfig, stockBehaviorEnabled: Boolean): String = when {
+    stockBehaviorEnabled -> "Switches to ${slot.position.nativeRingerLabel}, like stock"
+    slot.action is SliderAction.None -> "Stays as you set it · nothing happens here"
+    else -> "Stays as you set it · only the macro runs"
+}
+
+@Composable
+private fun StockSliderBehaviorRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = StudioTheme.colors
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.card,
+        border = BorderStroke(1.dp, colors.border),
+        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = "Stock slider sound",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.inkPrimary,
+                )
+                Text(
+                    text = if (enabled) {
+                        "Slider switches Silent / Vibrate / Ring"
+                    } else {
+                        "Off · ringer stays as you set it"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            StudioSwitch(checked = enabled, onCheckedChange = onToggle)
         }
     }
 }

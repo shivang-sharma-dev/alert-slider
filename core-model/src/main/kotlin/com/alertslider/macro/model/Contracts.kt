@@ -10,6 +10,7 @@ interface SliderConfigRepository {
     val configFlow: Flow<SliderConfiguration>
     suspend fun updateSlot(slot: SlotConfig)
     suspend fun setServiceEnabled(enabled: Boolean)
+    suspend fun setStockSliderBehaviorEnabled(enabled: Boolean)
 }
 
 /**
