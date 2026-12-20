@@ -561,7 +561,7 @@ private fun HeroSlotCard(
 }
 
 private fun slotRingerSummary(slot: SlotConfig, stockBehaviorEnabled: Boolean): String = when {
-    stockBehaviorEnabled -> "Switches to ${slot.position.nativeRingerLabel}, like stock"
+    stockBehaviorEnabled -> "Switches to ${slot.position.nativeRingerLabel}, like normal"
     slot.action is SliderAction.None -> "Stays as you set it · nothing happens here"
     else -> "Stays as you set it · only the macro runs"
 }
@@ -586,15 +586,15 @@ private fun StockSliderBehaviorRow(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
-                    text = "Stock slider sound",
+                    text = "Ring / Vibrate / Silent",
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.inkPrimary,
                 )
                 Text(
                     text = if (enabled) {
-                        "Slider switches Silent / Vibrate / Ring"
+                        "On · slider changes modes like normal"
                     } else {
-                        "Off · ringer stays as you set it"
+                        "Off · slider only runs your macros"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.inkSecondary,
