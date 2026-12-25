@@ -11,9 +11,21 @@
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Dark%20UI-0A0A0C?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Shizuku](https://img.shields.io/badge/Shizuku-13.1.5%20(No%20Root)-2E8BFF?style=flat-square)](https://shizuku.rikka.app/)
 
-[Releases](https://github.com/shivang-sharma-dev/alert-slider/releases) • [Features](#features) • [Supported Devices](#supported-devices) • [Setup Guide](#device-setup-oxygenos-16--coloros-17) • [Architecture](#modular-architecture) • [Build](#build--test)
+[Releases](https://github.com/shivang-sharma-dev/macro-alerts/releases) • [Screenshots](#screenshots) • [Features](#features) • [Supported Devices](#supported-devices) • [Setup Guide](#device-setup-oxygenos-16--coloros-17) • [Architecture](#modular-architecture) • [Build](#build--test)
 
 </div>
+
+---
+
+## Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="ui-interface/src/test/screenshots/onboarding_1_welcome.png" alt="Welcome screen of the first-launch guide with a multicolour ring" width="240" /><br /><sub><b>First-launch guide</b></sub></td>
+    <td align="center"><img src="ui-interface/src/test/screenshots/home_voice.png" alt="Main screen with a red ring and Voice Recording set for the Top position" width="240" /><br /><sub><b>Pick an action for each position</b></sub></td>
+    <td align="center"><img src="ui-interface/src/test/screenshots/setup.png" alt="Setup screen with the on switch, Shizuku status and permissions" width="240" /><br /><sub><b>Setup and permissions</b></sub></td>
+  </tr>
+</table>
 
 ---
 
@@ -51,7 +63,7 @@ Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** w
 | **Oppo** | **Find N5**, **Find N3 / N3 Flip**, **Find X8 / X8 Pro** | Uses ColorOS OPlus ringer/slider framework |
 
 > [!NOTE]
-> Verified directly on **OnePlus Nord 4 5G (`CPH2661`, OxygenOS 16 / Android 16)**. If you test on another OnePlus/Oppo model or ColorOS build and notice different `alert_slider_mode` behavior, please open a [GitHub Issue](https://github.com/shivang-sharma-dev/alert-slider/issues) with your device model and OS version.
+> Verified directly on **OnePlus Nord 4 5G (`CPH2661`, OxygenOS 16 / Android 16)**. If you test on another OnePlus/Oppo model or ColorOS build and notice different `alert_slider_mode` behavior, please open a [GitHub Issue](https://github.com/shivang-sharma-dev/macro-alerts/issues) with your device model and OS version.
 
 ---
 
@@ -97,7 +109,7 @@ flowchart TD
 ```
 
 ```text
-alert-slider/
+macro-alerts/
 ├── app/                 # Thin Android shell: AndroidManifest, AppContainer DI, MainActivity
 ├── core-model/          # Pure Kotlin domain models, serialization, and repository/engine contracts
 ├── core-data/           # DataStore configuration persistence & scoped MediaStore recordings repo
@@ -133,7 +145,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Testing & Bug Reports
 
-Testing on a different OnePlus or Oppo model? Please share feedback on [GitHub Issues](https://github.com/shivang-sharma-dev/alert-slider/issues) with:
+Testing on a different OnePlus or Oppo model? Please share feedback on [GitHub Issues](https://github.com/shivang-sharma-dev/macro-alerts/issues) with:
 - **Device model & OxygenOS / ColorOS / Android version**
 - **Shizuku status & version**
 - **Steps to reproduce** (and whether the issue occurs with screen ON or screen OFF)
