@@ -15,7 +15,7 @@
   - PR #2 (`feat/ui-revamp` -> `main`/`stable`): Early iOS monochrome UI revamp (`1f9a47d`).
   - PR #3 (`feat/studio-hardware-ui` -> `staging`, `91a25e3`): Studio Hardware Dark UI, Action-Button Carousel, horizontal titanium rail, 2×3 Studio Action Sheet, Roborazzi offline screenshot suite.
   - PR #4 (`staging` -> `stable`, `c3e973c`): Rebranded to **MacroAlerts** (`0.1.0-beta.1`), added external release signing & `.github/workflows/ci.yml`.
-- **CI Workflow:** `.github/workflows/ci.yml` runs UI isolation grep, `:core-model:test`, `testDebugUnitTest`, `:ui-interface:verifyRoborazziDebug`, and `:app:assembleDebug` on pushes/PRs to `staging` and `stable`.
+- **CI Workflow:** `.github/workflows/ci.yml` runs two parallel jobs, "Unit tests and build" (with the UI isolation grep) and "UI tests and screenshots" (uploads the image differences when it fails), on pushes/PRs to `staging` and `stable`.
 
 ---
 

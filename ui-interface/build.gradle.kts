@@ -30,6 +30,8 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
+                // Screenshots show recording times, so every machine has to use the same time zone.
+                it.systemProperties["user.timezone"] = "UTC"
             }
         }
     }
