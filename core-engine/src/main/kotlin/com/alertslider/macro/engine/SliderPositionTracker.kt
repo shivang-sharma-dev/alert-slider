@@ -6,10 +6,7 @@ import com.alertslider.macro.model.SliderPosition
 sealed interface SliderTransitionResult {
     data object Ignored : SliderTransitionResult
     data class PositionSyncOnly(val position: SliderPosition) : SliderTransitionResult
-    data class Triggered(
-        val newPosition: SliderPosition,
-        val previousPosition: SliderPosition?,
-    ) : SliderTransitionResult
+    data class Triggered(val newPosition: SliderPosition) : SliderTransitionResult
 }
 
 /**
@@ -23,12 +20,11 @@ class SliderPositionTracker(initialPosition: SliderPosition?) {
     fun currentPosition(): SliderPosition = lastPosition ?: SliderPosition.BOTTOM
 
     fun onPosition(position: SliderPosition, serviceEnabled: Boolean): SliderTransitionResult {
-        val previousPosition = lastPosition
-        if (position == previousPosition) return SliderTransitionResult.Ignored
+        if (position == lastPosition) return SliderTransitionResult.Ignored
         lastPosition = position
 
         return if (serviceEnabled) {
-            SliderTransitionResult.Triggered(position, previousPosition)
+            SliderTransitionResult.Triggered(position)
         } else {
             SliderTransitionResult.PositionSyncOnly(position)
         }

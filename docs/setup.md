@@ -17,6 +17,11 @@ OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.op
 
 </details>
 
+## How the positions work
+
+- **Top** and **Bottom** run their action as soon as you slide there.
+- **Middle** waits 2 seconds first, so sliding past it does nothing.
+
 ## Supported Devices
 
 Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** with a physical 3-position Alert Slider:

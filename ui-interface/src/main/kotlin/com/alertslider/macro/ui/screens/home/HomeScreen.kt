@@ -55,6 +55,7 @@ import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
+import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.ui.design.MacroColors
 import com.alertslider.macro.ui.design.components.ActionIconRow
@@ -303,18 +304,26 @@ private fun describe(
     item == ActionItem.OPEN_APP && editor.app(saved) == null -> "Choose the app to open."
     item.needsShizuku && !shizukuReady -> "Needs Shizuku, which isn't ready yet."
     item == ActionItem.APP_SHORTCUT && editor.shortcut(saved) == null -> "Choose the shortcut to open."
-    else -> when (item) {
-        ActionItem.VOICE_RECORDING -> when (editor.recordingMode(saved)) {
-            RecordingTriggerMode.HOLD_IN_POSITION -> "Slide here to record. Slide away to save."
-            RecordingTriggerMode.TOGGLE -> "Slide here to start. Slide here again to save."
+    else -> actionDescription(item, editor.recordingMode(saved), saved.position)
+}
+
+private fun actionDescription(item: ActionItem, mode: RecordingTriggerMode, position: SliderPosition): String {
+    val trigger = when (val seconds = position.settleSeconds) {
+        0 -> "Slide here"
+        else -> "Stay here for $seconds seconds"
+    }
+    return when (item) {
+        ActionItem.VOICE_RECORDING -> when (mode) {
+            RecordingTriggerMode.HOLD_IN_POSITION -> "$trigger to record. Slide away to save."
+            RecordingTriggerMode.TOGGLE -> "$trigger to start. Do it again to save."
         }
-        ActionItem.TORCH -> "Slide here to turn the torch on or off."
-        ActionItem.DO_NOT_DISTURB -> "Slide here to turn it on or off."
-        ActionItem.WIFI -> "Slide here to turn Wi-Fi on or off."
-        ActionItem.BLUETOOTH -> "Slide here to turn Bluetooth on or off."
-        ActionItem.AUTO_ROTATE -> "Slide here to turn auto-rotate on or off."
-        ActionItem.OPEN_APP -> "Slide here to open this app."
-        ActionItem.APP_SHORTCUT -> "Slide here to open this shortcut."
+        ActionItem.TORCH -> "$trigger to turn the torch on or off."
+        ActionItem.DO_NOT_DISTURB -> "$trigger to turn it on or off."
+        ActionItem.WIFI -> "$trigger to turn Wi-Fi on or off."
+        ActionItem.BLUETOOTH -> "$trigger to turn Bluetooth on or off."
+        ActionItem.AUTO_ROTATE -> "$trigger to turn auto-rotate on or off."
+        ActionItem.OPEN_APP -> "$trigger to open this app."
+        ActionItem.APP_SHORTCUT -> "$trigger to open this shortcut."
         ActionItem.NO_ACTION -> "The slider only does its usual job here."
     }
 }

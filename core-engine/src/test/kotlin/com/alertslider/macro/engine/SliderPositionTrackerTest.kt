@@ -11,13 +11,13 @@ class SliderPositionTrackerTest {
         val tracker = SliderPositionTracker(SliderPosition.BOTTOM)
 
         assertEquals(
-            SliderTransitionResult.Triggered(SliderPosition.TOP, previousPosition = SliderPosition.BOTTOM),
+            SliderTransitionResult.Triggered(SliderPosition.TOP),
             tracker.onPosition(SliderPosition.TOP, serviceEnabled = true),
         )
         // The second ringer broadcast for the same slide.
         assertEquals(SliderTransitionResult.Ignored, tracker.onPosition(SliderPosition.TOP, serviceEnabled = true))
         assertEquals(
-            SliderTransitionResult.Triggered(SliderPosition.BOTTOM, previousPosition = SliderPosition.TOP),
+            SliderTransitionResult.Triggered(SliderPosition.BOTTOM),
             tracker.onPosition(SliderPosition.BOTTOM, serviceEnabled = true),
         )
     }

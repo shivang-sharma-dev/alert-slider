@@ -16,11 +16,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.alertslider.macro.model.EngineLiveState
 import com.alertslider.macro.model.RecordingState
+import com.alertslider.macro.model.SliderAction
 import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +77,9 @@ class AlertSliderService : Service() {
         private const val CHANNEL_STATUS_ID = "alert_slider_listener"
         private const val CHANNEL_RECORDING_ID = "alert_slider_recording"
         private const val NOTIFICATION_ID = 4001
+
+        /** Safety limit only: the lock is released as soon as the wait ends. */
+        private const val SETTLE_WAKE_LOCK_TIMEOUT_MS = 5_000L
     }
 
     private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
@@ -88,6 +93,7 @@ class AlertSliderService : Service() {
     private lateinit var audioManager: AudioManager
     private lateinit var notificationManager: NotificationManager
     private lateinit var positionTracker: SliderPositionTracker
+    private val settleGate = SettleGate(serviceScope, ::keepAwakeWhile)
     private var latestConfig: SliderConfiguration = SliderConfiguration()
     private var receiverRegistered = false
     private var hardwareObserverRegistered = false
@@ -215,6 +221,7 @@ class AlertSliderService : Service() {
             SliderTransitionResult.Ignored -> return
 
             is SliderTransitionResult.PositionSyncOnly -> {
+                settleGate.cancel()
                 EngineRuntime.updateState { it.copy(currentPosition = transition.position) }
                 updateNotification()
             }
@@ -225,16 +232,28 @@ class AlertSliderService : Service() {
                 }
                 updateNotification()
 
-                serviceScope.launch {
-                    val deps = EngineRuntime.dependenciesProvider?.invoke() ?: return@launch
-                    val outcome = deps.actionDispatcher.handlePositionTransition(
-                        newPosition = transition.newPosition,
-                        previousPosition = transition.previousPosition,
-                        configuration = latestConfig,
-                    )
-                    applyOutcome(outcome)
+                val dispatcher = EngineRuntime.dependenciesProvider?.invoke()?.actionDispatcher ?: return
+                applyOutcome(dispatcher.onLeftPosition(transition.newPosition))
+                settleGate.onArrived(transition.newPosition) {
+                    // Read again after the wait: the user may have edited the slot or turned it off.
+                    val config = latestConfig
+                    val slot = config.slotFor(transition.newPosition)
+                    if (config.serviceEnabled && slot.action !is SliderAction.None) {
+                        applyOutcome(dispatcher.executeSlotAction(slot))
+                    }
                 }
             }
+        }
+    }
+
+    private suspend fun keepAwakeWhile(wait: suspend () -> Unit) {
+        val wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MacroAlerts:SettleWait")
+        wakeLock.acquire(SETTLE_WAKE_LOCK_TIMEOUT_MS)
+        try {
+            wait()
+        } finally {
+            if (wakeLock.isHeld) wakeLock.release()
         }
     }
 
