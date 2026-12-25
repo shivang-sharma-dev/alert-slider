@@ -8,7 +8,7 @@
 
 [![Platform](https://img.shields.io/badge/Android-12%20--%2017%20(API%2031%2B)-30D158?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Studio%20Dark%20UI-0A0A0C?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Dark%20UI-0A0A0C?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Shizuku](https://img.shields.io/badge/Shizuku-13.1.5%20(No%20Root)-2E8BFF?style=flat-square)](https://shizuku.rikka.app/)
 
 [Releases](https://github.com/shivang-sharma-dev/alert-slider/releases) • [Features](#features) • [Supported Devices](#supported-devices) • [Setup Guide](#device-setup-oxygenos-16--coloros-17) • [Architecture](#modular-architecture) • [Build](#build--test)
@@ -30,11 +30,11 @@ The physical 3-position **Alert Slider** (`Top` / `Middle` / `Bottom`) is one of
 | Category | What It Does | Highlights |
 | :--- | :--- | :--- |
 | **Voice Recording** | Capture instant AAC `.m4a` voice notes | **Hold in Position** (slide away to stop & save) or **Toggle** mode + live notification timer & Apple Voice Memos-style player |
-| **App & Shortcut Launch** | Open any app, deep link, or direct app shortcut | Powered by **Shizuku** (`ILauncherApps` + `dumpsys shortcut`)—no launcher replacement needed, bypasses Android 16/17 BAL restrictions |
+| **App & Shortcut Launch** | Open any app or direct app shortcut | Powered by **Shizuku** (`ILauncherApps` + `dumpsys shortcut`)—no launcher replacement needed, bypasses Android 16/17 BAL restrictions |
 | **System Toggles** | Flip system hardware states in one flick | **Flashlight**, **Wi-Fi**, **Bluetooth**, **Do Not Disturb (DND)**, and **Auto-Rotation** |
 | **Macro Mode** | Keep your normal Ring/Vibrate/Silent profile | Observes `Settings.Global.alert_slider_mode` (`1`/`2`/`3`) on OxygenOS 16 with a `90ms` restore guard + debounced `RINGER_MODE_CHANGED` fallback |
 | **Screen-Off Aware** | Works reliably from your pocket | Recordings & Toggles fire immediately while locked; App/Shortcut launches wake the screen or queue until unlock (`ACTION_USER_PRESENT`) |
-| **Studio Hardware Dark UI** | Distraction-free `#0A0A0C` interface | Horizontal 3-notch brushed titanium hardware rail synced to an Action-Button swipe carousel, inline quick chips, 2×3 Studio Action Sheet, and frosted `haze` pill navbar |
+| **Snap Key style UI** | One glowing ring per slider position | Swipe the icon row to preview an action, tap **Set** to save it. The screen follows the physical slider, and a short first-launch guide covers Shizuku and permissions |
 
 ---
 
@@ -58,9 +58,9 @@ Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** w
 ## Device Setup (OxygenOS 16 & ColorOS 17)
 
 1. Install and start **[Shizuku](https://shizuku.rikka.app/)** via **Wireless Debugging**.
-2. Install the app APK and open the **Setup** tab:
-   - Tap **Shizuku Service** to authorize UID 2000 access.
-   - Tap **Auto-Grant All Permissions via Shizuku** (configures Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
+2. Install the app APK and follow the first-launch guide:
+   - Allow MacroAlerts in Shizuku, then tap **Allow all** to grant every permission (Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
+   - Turn MacroAlerts on. The switch and the guide are also in **Setup**.
 
 <details>
 <summary><strong>OxygenOS 16 / ColorOS 17 Background Hardening Tips (Recommended)</strong></summary>
@@ -81,8 +81,8 @@ UI code is **strictly isolated** in `:ui-design-system` and `:ui-interface`—ne
 ```mermaid
 flowchart TD
     app[":app (Manifest, MainActivity, AppContainer)"]
-    ui[":ui-interface (Home Carousel, Action Sheet, Picker, Recordings, Setup)"]
-    ds[":ui-design-system (Studio Dark Theme, Horizontal Titanium Rail, Pill Nav)"]
+    ui[":ui-interface (Ring Home, Onboarding, Picker, Recordings, Setup)"]
+    ds[":ui-design-system (Dark Theme, Action Ring, Icon Row, Position Switch)"]
     engine[":core-engine (AlertSliderService, RingerModeRestorer, AudioRecorder, Dispatcher)"]
     shizuku[":core-shizuku (ShizukuBridge, AIDL UserService UID 2000, ShortcutDumpParser)"]
     data[":core-data (DataStore ConfigRepo, MediaStore RecordingsRepo)"]
@@ -103,8 +103,8 @@ alert-slider/
 ├── core-data/           # DataStore configuration persistence & scoped MediaStore recordings repo
 ├── core-shizuku/        # Shizuku bridge, AIDL UserService (UID 2000), shortcut parser & toggles
 ├── core-engine/         # AlertSliderService, RingerModeRestorer, AudioRecordingController, ActionDispatcher
-├── ui-design-system/    # Studio Dark tokens, Canvas horizontal rail, StudioSwitch, Haze pill navbar
-└── ui-interface/        # Action-Button Carousel Home, Action Sheet, Picker, Recordings, Setup + Roborazzi tests
+├── ui-design-system/    # Dark colours, glowing action ring, icon row, position switch, controls
+└── ui-interface/        # Ring home, onboarding, picker, recordings, setup + Roborazzi tests
 ```
 
 ---
