@@ -47,7 +47,7 @@ class ShizukuBridge(
             .daemon(false)
             .processNameSuffix("shizuku_service")
             .debuggable(false)
-            .version(1)
+            .version(2)
     }
 
     private val serviceConnection = object : ServiceConnection {
@@ -125,10 +125,6 @@ class ShizukuBridge(
 
     suspend fun launchApp(packageName: String): Boolean = withService { service ->
         service.launchComponent(packageName)
-    } ?: false
-
-    suspend fun launchDeepLink(uri: String): Boolean = withService { service ->
-        service.launchDeepLink(uri)
     } ?: false
 
     suspend fun launchShortcut(packageName: String, shortcutId: String): Boolean = withService { service ->

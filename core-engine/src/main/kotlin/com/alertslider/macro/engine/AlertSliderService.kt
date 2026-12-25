@@ -70,8 +70,6 @@ class AlertSliderService : Service() {
         const val ACTION_START = "com.alertslider.macro.action.START_SERVICE"
         const val ACTION_STOP = "com.alertslider.macro.action.STOP_SERVICE"
         const val ACTION_STOP_RECORDING = "com.alertslider.macro.action.STOP_RECORDING"
-        const val ACTION_TEST_SLOT = "com.alertslider.macro.action.TEST_SLOT"
-        const val EXTRA_POSITION = "extra_position"
 
         private const val GLOBAL_ALERT_SLIDER_MODE = "alert_slider_mode"
         private const val CHANNEL_STATUS_ID = "alert_slider_listener"
@@ -187,18 +185,6 @@ class AlertSliderService : Service() {
 
             ACTION_STOP_RECORDING -> {
                 stopActiveRecording()
-            }
-
-            ACTION_TEST_SLOT -> {
-                val posName = intent.getStringExtra(EXTRA_POSITION)
-                val pos = posName?.let { runCatching { SliderPosition.valueOf(it) }.getOrNull() }
-                if (pos != null) {
-                    serviceScope.launch {
-                        val deps = EngineRuntime.dependenciesProvider?.invoke() ?: return@launch
-                        val outcome = deps.actionDispatcher.executeSlotAction(latestConfig.slotFor(pos))
-                        applyOutcome(outcome)
-                    }
-                }
             }
 
             else -> {

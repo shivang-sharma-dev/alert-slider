@@ -57,12 +57,6 @@ sealed interface SliderAction {
     ) : SliderAction
 
     @Serializable
-    data class LaunchDeepLink(
-        val uri: String,
-        val label: String,
-    ) : SliderAction
-
-    @Serializable
     data class SystemToggle(
         val toggleType: SystemToggleType,
     ) : SliderAction
