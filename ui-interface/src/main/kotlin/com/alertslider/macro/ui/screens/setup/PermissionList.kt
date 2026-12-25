@@ -121,11 +121,14 @@ fun StatusRow(
     }
 }
 
-/** What the user has to do next to get Shizuku working, or null when it is ready. */
-data class ShizukuStep(val message: String, val button: String)
+/**
+ * What the user has to do next to get Shizuku working, or null when it is ready. There is no
+ * button for installing it, because which Shizuku version to use is the user's choice.
+ */
+data class ShizukuStep(val message: String, val button: String?)
 
 fun ShizukuStatus.nextStep(): ShizukuStep? = when (this) {
-    ShizukuStatus.NOT_INSTALLED -> ShizukuStep("Shizuku isn't installed yet", "Get Shizuku")
+    ShizukuStatus.NOT_INSTALLED -> ShizukuStep("Not installed. Needed for ADB access.", button = null)
     ShizukuStatus.NOT_RUNNING -> ShizukuStep("Installed, but not running", "Open Shizuku")
     ShizukuStatus.PERMISSION_REQUIRED -> ShizukuStep("Running, waiting for your permission", "Allow access")
     ShizukuStatus.READY -> null

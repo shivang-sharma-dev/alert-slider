@@ -235,7 +235,9 @@ class AlertSliderScreensScreenshotTest {
         capture("onboarding_1_welcome.png")
         composeRule.onNodeWithText("Get started").performClick()
         capture("onboarding_2_shizuku.png")
-        composeRule.onNodeWithText("Skip for now").performClick()
+        // Without Shizuku there is nothing to open, so the guide just moves on.
+        composeRule.onNodeWithText("Skip for now").assertDoesNotExist()
+        composeRule.onNodeWithText("Continue").performClick()
         capture("onboarding_3_permissions.png")
         composeRule.onNodeWithText("Continue").performClick()
         capture("onboarding_4_off.png")

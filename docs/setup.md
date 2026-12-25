@@ -2,7 +2,7 @@
 
 ## Device Setup (OxygenOS 16 & ColorOS 17)
 
-1. Install and start **[Shizuku](https://shizuku.rikka.app/)** via **Wireless Debugging**.
+1. Install and start **Shizuku** (the official app or a fork you prefer) via **Wireless Debugging**.
 2. Install the app APK and follow the first-launch guide:
    - Allow MacroAlerts in Shizuku, then tap **Allow all** to grant every permission (Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
    - Turn MacroAlerts on. The switch and the guide are also in **Setup**.

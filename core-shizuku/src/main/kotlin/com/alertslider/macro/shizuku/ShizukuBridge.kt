@@ -91,7 +91,6 @@ class ShizukuBridge(
     }
 
     fun requestPermission() {
-        if (!isShizukuInstalled()) return
         if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
             Shizuku.requestPermission(REQUEST_CODE_SHIZUKU)
         }
@@ -201,8 +200,10 @@ class ShizukuBridge(
     }
 
     private fun computeStatus(): ShizukuStatus {
-        if (!isShizukuInstalled()) return ShizukuStatus.NOT_INSTALLED
-        if (!Shizuku.pingBinder()) return ShizukuStatus.NOT_RUNNING
+        // A running service counts even if a Shizuku fork uses another package name.
+        if (!Shizuku.pingBinder()) {
+            return if (isShizukuInstalled()) ShizukuStatus.NOT_RUNNING else ShizukuStatus.NOT_INSTALLED
+        }
         val granted = runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)

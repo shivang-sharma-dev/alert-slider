@@ -141,12 +141,13 @@ private fun ColumnScope.ShizukuStep(
 
     ScrollingStep(
         title = "Set up Shizuku",
-        text = "Shizuku lets MacroAlerts switch Wi-Fi and Bluetooth and open app shortcuts, without root.",
+        text = "MacroAlerts needs Shizuku for ADB access. It uses it to switch Wi-Fi and Bluetooth and open " +
+            "app shortcuts, without root.",
     ) {
         MacroCard {
             StatusRow(
                 title = "1. Install Shizuku",
-                subtitle = "A free, separate app",
+                subtitle = "A separate app. Use any version you prefer.",
                 done = reached > ShizukuStatus.NOT_INSTALLED.ordinal,
                 actionText = null,
                 onClick = {},
@@ -175,12 +176,12 @@ private fun ColumnScope.ShizukuStep(
         light = MacroColors.green,
         onPrimary = {
             when (status) {
-                ShizukuStatus.READY -> onNext()
+                ShizukuStatus.NOT_INSTALLED, ShizukuStatus.READY -> onNext()
+                ShizukuStatus.NOT_RUNNING -> platformActions.openShizukuApp()
                 ShizukuStatus.PERMISSION_REQUIRED -> scope.launch { onRequestShizuku() }
-                else -> platformActions.openShizukuApp()
             }
         },
-        secondary = "Skip for now".takeIf { nextStep != null },
+        secondary = "Skip for now".takeIf { nextStep?.button != null },
         onSecondary = onNext,
     )
 }
