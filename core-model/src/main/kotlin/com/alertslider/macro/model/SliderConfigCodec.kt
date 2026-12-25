@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
  *
  * Each slot is decoded on its own, so an action this version no longer knows (such as the Deep
  * Link action from 0.1.0-beta.1) only resets that slot to No action and leaves the others alone.
+ * Removed options, such as Macro Mode's `restorePreviousRingerMode`, are skipped.
  */
 object SliderConfigCodec {
     private val json = Json {
@@ -39,7 +40,7 @@ object SliderConfigCodec {
         val slot = saved
             ?.let { runCatching { json.decodeFromJsonElement(SlotConfig.serializer(), it) }.getOrNull() }
             ?: return SlotConfig(position)
-        // Options belong to an action. Left on without one, they would still hold back the ringer.
+        // Options belong to an action, so they are reset along with it.
         return if (slot.action is SliderAction.None) SlotConfig(position) else slot.copy(position = position)
     }
 }

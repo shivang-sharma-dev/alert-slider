@@ -46,7 +46,7 @@ private fun permissionEntries(status: DiagnosticStatus, actions: PlatformUiActio
     ),
     PermissionEntry(
         title = "Do Not Disturb access",
-        reason = "Switch Do Not Disturb and restore the ringer",
+        reason = "Switch Do Not Disturb on and off",
         granted = status.hasDndPolicyAccess,
         onRequest = actions::openDndPolicySettings,
     ),

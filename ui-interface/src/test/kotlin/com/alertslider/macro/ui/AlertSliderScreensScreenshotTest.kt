@@ -75,7 +75,6 @@ class AlertSliderScreensScreenshotTest {
     private val voiceSlot = SlotConfig(
         position = SliderPosition.TOP,
         action = SliderAction.VoiceRecording(RecordingTriggerMode.HOLD_IN_POSITION),
-        restorePreviousRingerMode = true,
     )
     private val config = MutableStateFlow(
         SliderConfiguration(

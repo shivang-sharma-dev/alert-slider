@@ -61,7 +61,6 @@ import com.alertslider.macro.ui.design.components.ActionIconRow
 import com.alertslider.macro.ui.design.components.ActionItem
 import com.alertslider.macro.ui.design.components.ActionRing
 import com.alertslider.macro.ui.design.components.GlassButton
-import com.alertslider.macro.ui.design.components.MacroDivider
 import com.alertslider.macro.ui.design.components.NoticeBar
 import com.alertslider.macro.ui.design.components.PositionSwitch
 import com.alertslider.macro.ui.design.components.RingOptionPill
@@ -118,12 +117,9 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ScreenHeader(title = "MacroAlerts") {
-            RoundIconButton(
-                icon = Icons.Rounded.Tune,
-                contentDescription = "Options",
-                enabled = item != ActionItem.NO_ACTION,
-                onClick = { showOptions = true },
-            )
+            if (SlotEditorState.opensSomething(item)) {
+                RoundIconButton(Icons.Rounded.Tune, "Options", onClick = { showOptions = true })
+            }
             RoundIconButton(Icons.Rounded.GraphicEq, "Recordings", onOpenRecordings)
             RoundIconButton(Icons.Rounded.Settings, "Setup", onOpenSetup)
         }
@@ -212,15 +208,10 @@ fun HomeScreen(
         Spacer(Modifier.height(22.dp))
     }
 
-    if (showOptions && item != ActionItem.NO_ACTION) {
+    if (showOptions && SlotEditorState.opensSomething(item)) {
         OptionsSheet(
             title = "${editor.position.displayName} options",
-            restoreRinger = editor.restoreRinger(saved),
-            wakeScreen = editor.wakeScreen(saved).takeIf { SlotEditorState.opensSomething(item) },
-            onRestoreRinger = { enabled ->
-                editor.pickRestoreRinger(enabled)
-                if (inUse) onSaveSlot(saved.copy(restorePreviousRingerMode = enabled))
-            },
+            wakeScreen = editor.wakeScreen(saved),
             onWakeScreen = { enabled ->
                 editor.pickWakeScreen(enabled)
                 if (inUse) onSaveSlot(saved.copy(wakeScreenForLaunch = enabled))
@@ -412,9 +403,7 @@ private fun formatElapsed(seconds: Long): String = "%02d:%02d".format(seconds / 
 @Composable
 private fun OptionsSheet(
     title: String,
-    restoreRinger: Boolean,
-    wakeScreen: Boolean?,
-    onRestoreRinger: (Boolean) -> Unit,
+    wakeScreen: Boolean,
     onWakeScreen: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -435,20 +424,11 @@ private fun OptionsSheet(
                 modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
             )
             SwitchRow(
-                title = "Macro Mode",
-                subtitle = "Goes back to your previous Ring, Vibrate or Silent mode",
-                checked = restoreRinger,
-                onCheckedChange = onRestoreRinger,
+                title = "Wake screen",
+                subtitle = "Turns the screen on if the phone is locked",
+                checked = wakeScreen,
+                onCheckedChange = onWakeScreen,
             )
-            if (wakeScreen != null) {
-                MacroDivider()
-                SwitchRow(
-                    title = "Wake screen",
-                    subtitle = "Turns the screen on if the phone is locked",
-                    checked = wakeScreen,
-                    onCheckedChange = onWakeScreen,
-                )
-            }
         }
     }
 }

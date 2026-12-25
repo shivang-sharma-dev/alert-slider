@@ -13,7 +13,6 @@ class SliderConfigCodecTest {
                 SliderPosition.TOP to SlotConfig(
                     position = SliderPosition.TOP,
                     action = SliderAction.VoiceRecording(RecordingTriggerMode.TOGGLE),
-                    restorePreviousRingerMode = true,
                 ),
                 SliderPosition.MIDDLE to SlotConfig(
                     position = SliderPosition.MIDDLE,
@@ -32,7 +31,7 @@ class SliderConfigCodecTest {
 
     /** Exact format written by 0.1.0-beta.1. */
     @Test
-    fun `removed deep link becomes no action and other slots survive`() {
+    fun `removed deep link becomes no action and removed macro mode is skipped`() {
         val beta = """
             {"serviceEnabled":true,"slots":{
             "TOP":{"position":"TOP","action":{
@@ -51,7 +50,7 @@ class SliderConfigCodecTest {
 
         assertEquals(true, decoded.serviceEnabled)
         assertEquals(
-            SlotConfig(SliderPosition.TOP, SliderAction.VoiceRecording(RecordingTriggerMode.TOGGLE), true),
+            SlotConfig(SliderPosition.TOP, SliderAction.VoiceRecording(RecordingTriggerMode.TOGGLE)),
             decoded.slotFor(SliderPosition.TOP),
         )
         assertEquals(SlotConfig(SliderPosition.MIDDLE), decoded.slotFor(SliderPosition.MIDDLE))

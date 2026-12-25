@@ -66,7 +66,6 @@ sealed interface SliderAction {
 data class SlotConfig(
     val position: SliderPosition,
     val action: SliderAction = SliderAction.None,
-    val restorePreviousRingerMode: Boolean = false,
     val wakeScreenForLaunch: Boolean = false,
 )
 

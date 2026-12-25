@@ -61,8 +61,8 @@ interface EngineServiceDependencies {
 
 /**
  * Persistent ForegroundService listening to Alert Slider changes and unlock events.
- * Prefers OxygenOS / ColorOS `Settings.Global.alert_slider_mode` ContentObserver (immune to
- * Macro Mode ringer loops) and falls back to deduplicated `RINGER_MODE_CHANGED` broadcasts.
+ * Prefers OxygenOS / ColorOS `Settings.Global.alert_slider_mode` ContentObserver, which only the
+ * slider changes, and falls back to `RINGER_MODE_CHANGED` broadcasts.
  */
 class AlertSliderService : Service() {
 
@@ -87,24 +87,17 @@ class AlertSliderService : Service() {
 
     private lateinit var audioManager: AudioManager
     private lateinit var notificationManager: NotificationManager
-    private lateinit var ringerRestorer: RingerModeRestorer
+    private lateinit var positionTracker: SliderPositionTracker
     private var latestConfig: SliderConfiguration = SliderConfiguration()
     private var receiverRegistered = false
     private var hardwareObserverRegistered = false
     private var usingHardwareSliderSetting = false
     private var recordingTimerJob: Job? = null
-    private var ringerRestoreEnsureJob: Job? = null
 
     private val hardwareSliderObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             val pos = readHardwareSliderPosition() ?: return
-            val transition = ringerRestorer.onHardwareSliderModeChanged(
-                hardwarePosition = pos,
-                serviceEnabled = latestConfig.serviceEnabled,
-            ) { slotPos ->
-                latestConfig.slotFor(slotPos)
-            }
-            processTransition(transition)
+            processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled))
         }
     }
 
@@ -118,13 +111,8 @@ class AlertSliderService : Service() {
                         AudioManager.EXTRA_RINGER_MODE,
                         audioManager.ringerMode,
                     )
-                    val transition = ringerRestorer.onRingerModeChanged(
-                        newRingerMode = mode,
-                        serviceEnabled = latestConfig.serviceEnabled,
-                    ) { pos ->
-                        latestConfig.slotFor(pos)
-                    }
-                    processTransition(transition)
+                    val pos = SliderPositionTracker.mapRingerModeToPosition(mode) ?: return
+                    processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled))
                 }
 
                 Intent.ACTION_USER_PRESENT -> {
@@ -150,20 +138,15 @@ class AlertSliderService : Service() {
         notificationManager = getSystemService(NotificationManager::class.java)
         createNotificationChannels()
 
-        ringerRestorer = RingerModeRestorer(
-            gateway = object : RingerModeGateway {
-                override fun getCurrentRingerMode(): Int = audioManager.ringerMode
-                override fun setRingerMode(mode: Int): Boolean = applyRingerMode(mode)
-            },
-        )
-
         val initialHwPos = readHardwareSliderPosition()
         usingHardwareSliderSetting = initialHwPos != null
-        ringerRestorer.syncInitialPosition(initialHwPos)
+        positionTracker = SliderPositionTracker(
+            initialHwPos ?: SliderPositionTracker.mapRingerModeToPosition(audioManager.ringerMode),
+        )
 
         EngineRuntime.updateState {
             it.copy(
-                currentPosition = ringerRestorer.currentPosition(),
+                currentPosition = positionTracker.currentPosition(),
                 isServiceRunning = true,
             )
         }
@@ -198,7 +181,6 @@ class AlertSliderService : Service() {
 
     override fun onDestroy() {
         recordingTimerJob?.cancel()
-        ringerRestoreEnsureJob?.cancel()
         if (hardwareObserverRegistered) {
             runCatching { contentResolver.unregisterContentObserver(hardwareSliderObserver) }
             hardwareObserverRegistered = false
@@ -243,18 +225,6 @@ class AlertSliderService : Service() {
                 }
                 updateNotification()
 
-                // OxygenOS 16 may apply its own ringer update slightly after writing alert_slider_mode;
-                // verify shortly afterwards so Macro Mode restoration reliably sticks.
-                transition.targetRestoredRingerMode?.let { targetMode ->
-                    ringerRestoreEnsureJob?.cancel()
-                    ringerRestoreEnsureJob = serviceScope.launch {
-                        delay(90L)
-                        if (audioManager.ringerMode != targetMode) {
-                            applyRingerMode(targetMode)
-                        }
-                    }
-                }
-
                 serviceScope.launch {
                     val deps = EngineRuntime.dependenciesProvider?.invoke() ?: return@launch
                     val outcome = deps.actionDispatcher.handlePositionTransition(
@@ -268,23 +238,11 @@ class AlertSliderService : Service() {
         }
     }
 
-    private fun applyRingerMode(mode: Int): Boolean {
-        if (!notificationManager.isNotificationPolicyAccessGranted &&
-            mode == AudioManager.RINGER_MODE_SILENT
-        ) {
-            return false
-        }
-        return runCatching {
-            audioManager.ringerMode = mode
-            true
-        }.getOrDefault(false)
-    }
-
     private fun readHardwareSliderPosition(): SliderPosition? {
         val raw = runCatching {
             Settings.Global.getInt(contentResolver, GLOBAL_ALERT_SLIDER_MODE, -1)
         }.getOrDefault(-1)
-        return RingerModeRestorer.mapHardwareSettingToPosition(raw)
+        return SliderPositionTracker.mapHardwareSettingToPosition(raw)
     }
 
     private fun stopActiveRecording() {
