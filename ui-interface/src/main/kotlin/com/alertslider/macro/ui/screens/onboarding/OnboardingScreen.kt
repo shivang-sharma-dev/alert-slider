@@ -66,10 +66,10 @@ private const val STEP_COUNT = 4
 
 @Composable
 fun OnboardingScreen(
-    serviceEnabled: Boolean,
+    normalSlider: Boolean,
     diagnostics: DiagnosticStatus,
     platformActions: PlatformUiActions,
-    onToggleService: (Boolean) -> Unit,
+    onNormalSliderChange: (Boolean) -> Unit,
     onRequestShizuku: suspend () -> Unit,
     onAutoGrant: suspend () -> Result<String>,
     onRefresh: suspend () -> Unit,
@@ -108,7 +108,7 @@ fun OnboardingScreen(
                         onNext = next,
                     )
                     2 -> PermissionsStep(diagnostics, platformActions, onAutoGrant, onNext = next)
-                    else -> TurnOnStep(serviceEnabled, onToggleService, onFinish)
+                    else -> SliderModeStep(normalSlider, onNormalSliderChange, onFinish)
                 }
             }
         }
@@ -141,8 +141,8 @@ private fun ColumnScope.ShizukuStep(
 
     ScrollingStep(
         title = "Set up Shizuku",
-        text = "MacroAlerts needs Shizuku for ADB access. It uses it to switch Wi-Fi and Bluetooth and open " +
-            "app shortcuts, without root.",
+        text = "MacroAlerts needs Shizuku for ADB access. It uses it to turn off Ring, Vibrate and Silent on " +
+            "the slider, switch Wi-Fi and Bluetooth and open app shortcuts, without root.",
     ) {
         MacroCard {
             StatusRow(
@@ -228,19 +228,23 @@ private fun ColumnScope.PermissionsStep(
 }
 
 @Composable
-private fun ColumnScope.TurnOnStep(
-    serviceEnabled: Boolean,
-    onToggleService: (Boolean) -> Unit,
+private fun ColumnScope.SliderModeStep(
+    normalSlider: Boolean,
+    onNormalSliderChange: (Boolean) -> Unit,
     onFinish: () -> Unit,
 ) {
     StepRing(
-        palette = if (serviceEnabled) ActionItem.AUTO_ROTATE.palette else ActionItem.NO_ACTION.palette,
+        palette = if (normalSlider) ActionItem.NO_ACTION.palette else ActionItem.AUTO_ROTATE.palette,
         icon = Icons.Rounded.PowerSettingsNew,
-        tint = if (serviceEnabled) MacroColors.green else MacroColors.textPrimary,
-        title = if (serviceEnabled) "MacroAlerts is on" else "Turn it on",
-        text = "You can change this any time in Setup.",
+        tint = if (normalSlider) MacroColors.textPrimary else MacroColors.green,
+        title = if (normalSlider) "Normal Alert Slider" else "Macros are on",
+        text = if (normalSlider) {
+            "Turn this off to run your macros instead of Ring, Vibrate and Silent."
+        } else {
+            "You can switch back any time on the main screen."
+        },
     ) {
-        MacroSwitch(checked = serviceEnabled, onCheckedChange = onToggleService)
+        MacroSwitch(checked = normalSlider, onCheckedChange = onNormalSliderChange)
     }
     StepButtons(primary = "Done", light = MacroColors.green, onPrimary = onFinish)
 }

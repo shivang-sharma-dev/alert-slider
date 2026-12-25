@@ -80,20 +80,20 @@ private fun AppNavigation(
     val startRoute = remember { if (onboardingDone) Routes.HOME else Routes.ONBOARDING }
     val back: () -> Unit = { navController.popBackStack() }
     val open: (String) -> Unit = { route -> navController.navigate(route) { launchSingleTop = true } }
-    val toggleService: (Boolean) -> Unit = { enabled ->
+    val setNormalSlider: (Boolean) -> Unit = { normal ->
         scope.launch {
-            deps.configRepository.setServiceEnabled(enabled)
-            if (enabled) deps.engineController.startService() else deps.engineController.stopService()
+            deps.configRepository.setServiceEnabled(!normal)
+            if (!normal) deps.engineController.startService() else deps.engineController.stopService()
         }
     }
 
     NavHost(navController = navController, startDestination = startRoute) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
-                serviceEnabled = config.serviceEnabled,
+                normalSlider = !config.serviceEnabled,
                 diagnostics = diagnostics,
                 platformActions = deps.platformActions,
-                onToggleService = toggleService,
+                onNormalSliderChange = setNormalSlider,
                 onRequestShizuku = deps.diagnosticsProvider::requestShizukuPermission,
                 onAutoGrant = deps.diagnosticsProvider::autoGrantPrivilegedPermissions,
                 onRefresh = deps.diagnosticsProvider::refreshDiagnostics,
@@ -112,6 +112,7 @@ private fun AppNavigation(
                 liveState = liveState,
                 diagnostics = diagnostics,
                 editor = editor,
+                onNormalSliderChange = setNormalSlider,
                 onSaveSlot = { slot -> scope.launch { deps.configRepository.updateSlot(slot) } },
                 onOpenPicker = { shortcutsOnly -> open(Routes.picker(shortcutsOnly)) },
                 onOpenRecordings = { open(Routes.RECORDINGS) },
@@ -132,10 +133,8 @@ private fun AppNavigation(
 
         composable(Routes.SETUP) {
             SetupScreen(
-                serviceEnabled = config.serviceEnabled,
                 diagnostics = diagnostics,
                 platformActions = deps.platformActions,
-                onToggleService = toggleService,
                 onRequestShizuku = deps.diagnosticsProvider::requestShizukuPermission,
                 onAutoGrant = deps.diagnosticsProvider::autoGrantPrivilegedPermissions,
                 onRunGuide = { open(Routes.ONBOARDING) },

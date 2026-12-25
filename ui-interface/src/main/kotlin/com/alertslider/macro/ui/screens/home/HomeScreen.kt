@@ -21,8 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -55,6 +60,7 @@ import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
+import com.alertslider.macro.model.SliderHoldState
 import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.ui.design.MacroColors
@@ -62,6 +68,7 @@ import com.alertslider.macro.ui.design.components.ActionIconRow
 import com.alertslider.macro.ui.design.components.ActionItem
 import com.alertslider.macro.ui.design.components.ActionRing
 import com.alertslider.macro.ui.design.components.GlassButton
+import com.alertslider.macro.ui.design.components.MacroCard
 import com.alertslider.macro.ui.design.components.NoticeBar
 import com.alertslider.macro.ui.design.components.PositionSwitch
 import com.alertslider.macro.ui.design.components.RingOptionPill
@@ -79,6 +86,7 @@ fun HomeScreen(
     liveState: EngineLiveState,
     diagnostics: DiagnosticStatus,
     editor: SlotEditorState,
+    onNormalSliderChange: (Boolean) -> Unit,
     onSaveSlot: (SlotConfig) -> Unit,
     onOpenPicker: (shortcutsOnly: Boolean) -> Unit,
     onOpenRecordings: () -> Unit,
@@ -125,6 +133,19 @@ fun HomeScreen(
             RoundIconButton(Icons.Rounded.Settings, "Setup", onOpenSetup)
         }
 
+        MacroCard(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+            SwitchRow(
+                title = "Normal Alert Slider",
+                subtitle = if (config.serviceEnabled) {
+                    "Off, the slider only runs your macros"
+                } else {
+                    "On, for Ring, Vibrate and Silent"
+                },
+                checked = !config.serviceEnabled,
+                onCheckedChange = onNormalSliderChange,
+            )
+        }
+
         HomeNotice(
             config = config,
             liveState = liveState,
@@ -143,6 +164,17 @@ fun HomeScreen(
             onSelect = editor::show,
         )
 
+        if (!config.serviceEnabled) {
+            NormalSliderRing(
+                position = editor.position,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp, vertical = 26.dp),
+            )
+            return@Column
+        }
+
         ActionRing(
             palette = item.palette,
             modifier = Modifier
@@ -158,7 +190,8 @@ fun HomeScreen(
                 label = "ringContent",
             ) { shown ->
                 RingContent(
-                    item = shown,
+                    icon = shown.icon,
+                    iconTint = shown.iconTint,
                     appIcon = iconFor(shown),
                     title = when (shown) {
                         ActionItem.OPEN_APP -> editor.app(saved)?.appLabel
@@ -222,6 +255,24 @@ fun HomeScreen(
     }
 }
 
+/** Shows what the slider does by itself. Macros can't be edited until it is turned off. */
+@Composable
+private fun NormalSliderRing(position: SliderPosition, modifier: Modifier = Modifier) {
+    ActionRing(palette = ActionItem.NO_ACTION.palette, modifier = modifier) {
+        RingContent(
+            icon = when (position) {
+                SliderPosition.TOP -> Icons.Rounded.NotificationsOff
+                SliderPosition.MIDDLE -> Icons.Rounded.Vibration
+                SliderPosition.BOTTOM -> Icons.Rounded.Notifications
+            },
+            iconTint = MacroColors.textPrimary,
+            appIcon = null,
+            title = position.nativeRingerLabel,
+            description = "Turn off Normal Alert Slider to use your macros.",
+        )
+    }
+}
+
 @Composable
 private fun Modifier.swipeBetweenActions(item: ActionItem, onPick: (ActionItem) -> Unit): Modifier {
     val currentItem by rememberUpdatedState(item)
@@ -247,11 +298,12 @@ private fun Modifier.swipeBetweenActions(item: ActionItem, onPick: (ActionItem) 
 
 @Composable
 private fun RingContent(
-    item: ActionItem,
+    icon: ImageVector,
+    iconTint: Color,
     appIcon: ImageBitmap?,
     title: String,
     description: String,
-    control: @Composable () -> Unit,
+    control: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -269,9 +321,9 @@ private fun RingContent(
             )
         } else {
             Icon(
-                imageVector = item.icon,
+                imageVector = icon,
                 contentDescription = null,
-                tint = item.iconTint,
+                tint = iconTint,
                 modifier = Modifier.size(60.dp),
             )
         }
@@ -325,7 +377,7 @@ private fun actionDescription(item: ActionItem, mode: RecordingTriggerMode, posi
         ActionItem.AUTO_ROTATE -> "$trigger to turn auto-rotate on or off."
         ActionItem.OPEN_APP -> "$trigger to open this app."
         ActionItem.APP_SHORTCUT -> "$trigger to open this shortcut."
-        ActionItem.NO_ACTION -> "The slider only does its usual job here."
+        ActionItem.NO_ACTION -> "Nothing happens when you slide here."
     }
 }
 
@@ -372,11 +424,12 @@ private fun HomeNotice(
 ) {
     val recording = liveState.recordingState as? RecordingState.Recording
     val error = liveState.lastError
-    val shizukuMissing = !shizukuReady && config.slots.values.any { ActionItem.of(it.action).needsShizuku }
+    val shizukuMissing = config.serviceEnabled && !shizukuReady
+    val holdUnsupported = config.serviceEnabled && liveState.sliderHold == SliderHoldState.UNSUPPORTED
     val barModifier = Modifier.padding(horizontal = 16.dp)
 
     AnimatedVisibility(
-        visible = recording != null || error != null || shizukuMissing || !config.serviceEnabled,
+        visible = recording != null || error != null || shizukuMissing || holdUnsupported,
     ) {
         when {
             recording != null -> NoticeBar(
@@ -387,10 +440,20 @@ private fun HomeNotice(
                 modifier = barModifier,
             )
             error != null -> NoticeBar(error, MacroColors.red, "Dismiss", onClearError, barModifier)
-            !config.serviceEnabled ->
-                NoticeBar("MacroAlerts is turned off", MacroColors.amber, "Setup", onOpenSetup, barModifier)
-            shizukuMissing ->
-                NoticeBar("Shizuku isn't ready", MacroColors.amber, "Setup", onOpenSetup, barModifier)
+            shizukuMissing -> NoticeBar(
+                text = "Start Shizuku so sliding no longer changes Ring, Vibrate or Silent",
+                accent = MacroColors.amber,
+                actionText = "Setup",
+                onAction = onOpenSetup,
+                modifier = barModifier,
+            )
+            holdUnsupported -> NoticeBar(
+                text = "This phone still changes Ring, Vibrate and Silent when you slide",
+                accent = MacroColors.amber,
+                actionText = "Setup",
+                onAction = onOpenSetup,
+                modifier = barModifier,
+            )
         }
     }
 }

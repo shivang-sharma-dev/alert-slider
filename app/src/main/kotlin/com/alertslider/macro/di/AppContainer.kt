@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 class AppContainer(context: Context) : EngineServiceDependencies {
     private val appContext = context.applicationContext
 
-    val shizukuBridge: ShizukuBridge by lazy { ShizukuBridge(appContext) }
+    override val shizukuBridge: ShizukuBridge by lazy { ShizukuBridge(appContext) }
     val configRepository: SliderConfigRepository by lazy {
         DataStoreSliderConfigRepository(appContext)
     }

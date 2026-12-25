@@ -145,6 +145,19 @@ class AlertSliderScreensScreenshotTest {
     }
 
     @Test
+    fun home_normalSlider() {
+        launchApp(serviceEnabled = false)
+        capture("home_normal.png")
+        composeRule.onNodeWithText("In use").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Torch").assertDoesNotExist()
+
+        composeRule.onNode(isToggleable()).performClick()
+        assertTrue(config.value.serviceEnabled)
+        assertEquals(voiceSlot, config.value.slotFor(SliderPosition.TOP))
+        composeRule.onNodeWithText("In use").assertExists()
+    }
+
+    @Test
     fun options() {
         launchApp()
         composeRule.onNodeWithText("Bottom").performClick()
@@ -247,9 +260,9 @@ class AlertSliderScreensScreenshotTest {
         composeRule.onNodeWithText("Continue").performClick()
         capture("onboarding_3_permissions.png")
         composeRule.onNodeWithText("Continue").performClick()
-        capture("onboarding_4_off.png")
+        capture("onboarding_4_normal.png")
         composeRule.onNode(isToggleable()).performClick()
-        capture("onboarding_4_on.png")
+        capture("onboarding_4_macros.png")
         assertTrue(config.value.serviceEnabled)
 
         composeRule.onNodeWithText("Done").performClick()

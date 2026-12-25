@@ -34,15 +34,12 @@ import com.alertslider.macro.ui.design.components.GlassButton
 import com.alertslider.macro.ui.design.components.MacroCard
 import com.alertslider.macro.ui.design.components.MacroDivider
 import com.alertslider.macro.ui.design.components.ScreenHeader
-import com.alertslider.macro.ui.design.components.SwitchRow
 import kotlinx.coroutines.launch
 
 @Composable
 fun SetupScreen(
-    serviceEnabled: Boolean,
     diagnostics: DiagnosticStatus,
     platformActions: PlatformUiActions,
-    onToggleService: (Boolean) -> Unit,
     onRequestShizuku: suspend () -> Unit,
     onAutoGrant: suspend () -> Result<String>,
     onRunGuide: () -> Unit,
@@ -68,15 +65,6 @@ fun SetupScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            MacroCard {
-                SwitchRow(
-                    title = "MacroAlerts",
-                    subtitle = if (serviceEnabled) "On, watching the slider" else "Off, no actions will run",
-                    checked = serviceEnabled,
-                    onCheckedChange = onToggleService,
-                )
-            }
-
             MacroCard {
                 StatusRow(
                     title = "Shizuku",
