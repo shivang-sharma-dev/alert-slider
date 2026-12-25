@@ -113,6 +113,11 @@ class AlertSliderScreensScreenshotTest {
     @Test
     fun home_voice() = captureApp("home_voice.png")
 
+    /** Android 12 cannot run the ring shader and draws the simpler ring instead. */
+    @Test
+    @Config(sdk = [31])
+    fun home_android12() = captureApp("home_android12.png")
+
     @Test
     fun home_eachAction() {
         launchApp()
