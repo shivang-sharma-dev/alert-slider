@@ -10,8 +10,7 @@
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
   <a href="docs/setup.md"><strong>Setup</strong></a> ·
-  <a href="docs/setup.md#supported-devices"><strong>Devices</strong></a> ·
-  <a href="docs/development.md"><strong>Development</strong></a>
+  <a href="docs/setup.md#supported-devices"><strong>Devices</strong></a>
 </p>
 
 <p align="center">
