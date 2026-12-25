@@ -9,7 +9,7 @@
 ## 1. Current Git & Release State
 - **Active Branch:** `feat/snap-key-ui` (from `staging`): full UI revamp in the OxygenOS Snap Key style, onboarding, Deep Link and Test removed. Needs an on-phone check, then a PR into `staging`.
 - **Remote Branches:** `stable` (default, `c3e973c`), `staging` (`6d89806`) — both synced after PR #4.
-- **Latest Release:** [`v0.1.0-beta.1`](https://github.com/shivang-sharma-dev/macro-alerts/releases/tag/v0.1.0-beta.1) (`Pre-release`), built from `stable` with signed R8-minified APK (`MacroAlerts-v0.1.0-beta.1.apk`, signed by `~/.android/macroalerts-release.jks`).
+- **Latest Release:** [`v0.1.0-beta.2`](https://github.com/shivang-sharma-dev/macro-alerts/releases/tag/v0.1.0-beta.2) (`Pre-release`), built from `stable` with signed R8-minified APK (`MacroAlerts-v0.1.0-beta.2.apk`, signed by `~/.android/macroalerts-release.jks`).
 - **PR History:**
   - PR #1 (`feat/...` -> `main`/`stable`): Core phase A & Macro Mode ringer restore fixes.
   - PR #2 (`feat/ui-revamp` -> `main`/`stable`): Early iOS monochrome UI revamp (`1f9a47d`).
