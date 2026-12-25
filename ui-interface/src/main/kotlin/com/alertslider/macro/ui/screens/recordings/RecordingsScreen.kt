@@ -2,8 +2,6 @@ package com.alertslider.macro.ui.screens.recordings
 
 import android.media.MediaPlayer
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,20 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,8 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alertslider.macro.model.AudioRecordingItem
-import com.alertslider.macro.ui.design.StudioTheme
-import com.alertslider.macro.ui.design.components.StudioStatusPill
+import com.alertslider.macro.ui.design.MacroColors
+import com.alertslider.macro.ui.design.components.MacroCard
+import com.alertslider.macro.ui.design.components.ScreenHeader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.text.SimpleDateFormat
@@ -64,9 +63,9 @@ fun RecordingsScreen(
     recordings: List<AudioRecordingItem>,
     onShare: (AudioRecordingItem) -> Unit,
     onDelete: (Long) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = StudioTheme.colors
     val context = LocalContext.current
     var playingId by remember { mutableStateOf<Long?>(null) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -118,114 +117,34 @@ fun RecordingsScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text(
-                    text = "Recordings",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.inkPrimary,
-                )
-                Text(
-                    text = "Saved clips from Alert Slider macros",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkSecondary,
-                )
-            }
-            StudioStatusPill(
-                text = "${recordings.size} ${if (recordings.size == 1) "clip" else "clips"}",
-                dotColor = if (recordings.isNotEmpty()) colors.onePlusRed else colors.inkTertiary,
-                isPositive = false,
-            )
-        }
+    Column(modifier = modifier.fillMaxSize()) {
+        ScreenHeader(title = "Recordings", onBack = onBack)
 
         if (recordings.isEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = colors.card,
-                border = BorderStroke(1.dp, colors.border),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp, horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(colors.onePlusRedBg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = colors.onePlusRed,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    Text(
-                        text = "No recordings yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.inkPrimary,
-                    )
-                    Text(
-                        text = "Assign Voice Recording to any slider slot and slide into it to capture a memo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.inkSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            EmptyRecordings()
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = colors.card,
-                        border = BorderStroke(1.dp, colors.border),
-                        shadowElevation = if (colors.isDark) 0.dp else 2.dp,
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            recordings.forEachIndexed { index, item ->
-                                val isPlaying = playingId == item.id
-                                RecordingStudioRow(
-                                    item = item,
-                                    isPlaying = isPlaying,
-                                    progress = if (isPlaying) {
-                                        (currentPosMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
-                                    } else {
-                                        0f
-                                    },
-                                    onTogglePlay = { togglePlay(item) },
-                                    onShare = { onShare(item) },
-                                    onRequestDelete = { deleteCandidate = item },
-                                )
-                                if (index < recordings.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(start = 68.dp, end = 16.dp),
-                                        color = colors.divider,
-                                        thickness = 1.dp,
-                                    )
-                                }
-                            }
-                        }
+                items(recordings, key = { it.id }) { item ->
+                    val isPlaying = playingId == item.id
+                    MacroCard {
+                        RecordingRow(
+                            item = item,
+                            isPlaying = isPlaying,
+                            progress = if (isPlaying) {
+                                (currentPosMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            },
+                            onTogglePlay = { togglePlay(item) },
+                            onShare = { onShare(item) },
+                            onRequestDelete = { deleteCandidate = item },
+                        )
                     }
                 }
             }
@@ -235,17 +154,17 @@ fun RecordingsScreen(
     deleteCandidate?.let { candidate ->
         AlertDialog(
             onDismissRequest = { deleteCandidate = null },
-            containerColor = colors.card,
+            containerColor = MacroColors.card,
             title = {
                 Text(
-                    text = "Delete Recording?",
-                    color = colors.inkPrimary,
+                    text = "Delete recording?",
+                    color = MacroColors.textPrimary,
                 )
             },
             text = {
                 Text(
-                    text = "Remove \"${candidate.displayName}\" permanently from MediaStore?",
-                    color = colors.inkSecondary,
+                    text = "Remove \"${candidate.displayName}\" permanently from your phone?",
+                    color = MacroColors.textSecondary,
                 )
             },
             confirmButton = {
@@ -256,12 +175,12 @@ fun RecordingsScreen(
                         deleteCandidate = null
                     },
                 ) {
-                    Text("Delete", color = colors.onePlusRed)
+                    Text("Delete", color = MacroColors.red)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteCandidate = null }) {
-                    Text("Cancel", color = colors.inkSecondary)
+                    Text("Cancel", color = MacroColors.textSecondary)
                 }
             },
         )
@@ -269,7 +188,39 @@ fun RecordingsScreen(
 }
 
 @Composable
-private fun RecordingStudioRow(
+private fun EmptyRecordings() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(horizontal = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Mic,
+            contentDescription = null,
+            tint = MacroColors.iconIdle,
+            modifier = Modifier.size(56.dp),
+        )
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = "No recordings yet",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MacroColors.textPrimary,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Set Voice Recording on a slider position, then slide to it.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MacroColors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun RecordingRow(
     item: AudioRecordingItem,
     isPlaying: Boolean,
     progress: Float,
@@ -277,7 +228,6 @@ private fun RecordingStudioRow(
     onShare: () -> Unit,
     onRequestDelete: () -> Unit,
 ) {
-    val colors = StudioTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -290,14 +240,14 @@ private fun RecordingStudioRow(
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = CircleShape,
-                color = if (isPlaying) colors.onePlusRed else colors.surfaceSubtle,
+                color = if (isPlaying) MacroColors.red else MacroColors.control,
                 onClick = onTogglePlay,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                         contentDescription = if (isPlaying) "Stop" else "Play",
-                        tint = if (isPlaying) Color.White else colors.inkPrimary,
+                        tint = if (isPlaying) Color.White else MacroColors.textPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -309,7 +259,7 @@ private fun RecordingStudioRow(
                 Text(
                     text = item.displayName,
                     style = MaterialTheme.typography.titleSmall,
-                    color = colors.inkPrimary,
+                    color = MacroColors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -317,7 +267,7 @@ private fun RecordingStudioRow(
                 Text(
                     text = "${formatDate(item.dateAddedEpochSec)} • ${formatDuration(item.durationMs)} • ${item.sizeBytes / 1024} KB",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkSecondary,
+                    color = MacroColors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -327,7 +277,7 @@ private fun RecordingStudioRow(
                 Icon(
                     imageVector = Icons.Rounded.IosShare,
                     contentDescription = "Share",
-                    tint = colors.inkSecondary,
+                    tint = MacroColors.textSecondary,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -335,7 +285,7 @@ private fun RecordingStudioRow(
                 Icon(
                     imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete",
-                    tint = colors.inkTertiary,
+                    tint = MacroColors.textDim,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -349,8 +299,8 @@ private fun RecordingStudioRow(
                     .fillMaxWidth()
                     .height(3.dp)
                     .clip(CircleShape),
-                color = colors.onePlusRed,
-                trackColor = colors.surfaceSubtle,
+                color = MacroColors.red,
+                trackColor = MacroColors.control,
             )
         }
     }

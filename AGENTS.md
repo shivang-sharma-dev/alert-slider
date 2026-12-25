@@ -19,10 +19,11 @@ This file defines mandatory conventions, architecture boundaries, build commands
     grep -rn "macro\.\(engine\|shizuku\|data\)" ui-design-system ui-interface
     ```
     (must return zero matches).
-- **UI Theme Lock (Always Dark Mode):**
-  - The app is intentionally locked to **Studio Hardware Dark Mode** (`#0A0A0C` canvas, `#161618` cards, `#27272C` hairlines, OnePlus Vermilion `#FF3B4E` live indicators, Studio Green `#34C759` toggles).
-  - Keep `AlertSliderTheme(darkTheme: Boolean = true)` in `ui-design-system/.../Theme.kt`, `SystemBarStyle.dark(...)` in `app/.../MainActivity.kt`, and `Theme.Material.NoActionBar` with black `windowBackground` in `app/src/main/res/values/themes.xml`.
-  - Home screen pattern: top status + `ON/OFF` pill row, interactive 3-notch `HorizontalHardwareRail`, and swipeable `HorizontalPager` Apple Action-Button carousel (`HeroSlotCard`) synced bidirectionally with the rail and physical slider.
+- **UI style (Snap Key, always dark):**
+  - The look follows the OxygenOS "Snap Key" settings screen: near-black background, one glowing pill ring, a swipeable icon row and a glass Set button. Colours live in `MacroColors` (`ui-design-system/.../Theme.kt`); each action's icon and ring colours live in `ActionItem`.
+  - The app is dark only. Keep `SystemBarStyle.dark(...)` in `app/.../MainActivity.kt` and `Theme.Material.NoActionBar` with black `windowBackground` in `app/src/main/res/values/themes.xml`.
+  - Main screen (`HomeScreen.kt`): swiping only previews; nothing is saved until Set. Unsaved changes live in `SlotEditorState` and are dropped when the position changes. There is no bottom tab bar.
+- **Saved settings:** read and write slots only through `SliderConfigCodec` (`:core-model`). It decodes each slot on its own, so removing or renaming a `SliderAction` resets only the slots that used it.
 
 ---
 
@@ -48,7 +49,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 # 1. Verify UI isolation + unit tests + offline screenshots + release & debug builds
 ./gradlew :core-model:test testDebugUnitTest :ui-interface:verifyRoborazziDebug :app:assembleRelease :app:assembleDebug
 
-# 2. Whenever UI screens or components change, regenerate offline Light/Dark/Dark-lock screenshots:
+# 2. Whenever UI screens or components change, regenerate the offline screenshots:
 ./gradlew :ui-interface:recordRoborazziDebug
 ```
 
@@ -62,5 +63,5 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 ## 5. Offline Screenshot Testing (Roborazzi)
 - Configured in `ui-interface/build.gradle.kts` (`roborazzi 1.56.0` + `robolectric 4.18.1`, Kotlin `2.1.20` compatible — do **not** bump Roborazzi to `1.64+` without bumping Kotlin first because newer Roborazzi artifacts emit Kotlin `2.3.0` metadata).
 - Test suite: `ui-interface/src/test/kotlin/com/alertslider/macro/ui/AlertSliderScreensScreenshotTest.kt`.
-- Includes `home_locksDarkEvenOnSystemLight` (`PHONE_SYSTEM_LIGHT` qualifier verified against `home_dark.png`) to guarantee Light system settings never leak Light Mode into the app.
+- Includes `home_staysDarkOnLightSystem` (`PHONE_SYSTEM_LIGHT` qualifier verified against `home_voice.png`) to guarantee Light system settings never leak Light Mode into the app.
 - **After any UI edit:** run `:ui-interface:recordRoborazziDebug` and visually inspect every regenerated PNG under `ui-interface/src/test/screenshots/` before committing.

@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.provider.Settings
@@ -119,8 +118,7 @@ class ActionDispatcher(
             is SliderAction.SystemToggle -> handleSystemToggle(action.toggleType)
 
             is SliderAction.LaunchApp,
-            is SliderAction.LaunchShortcut,
-            is SliderAction.LaunchDeepLink -> handleLaunchAction(action, slot.wakeScreenForLaunch)
+            is SliderAction.LaunchShortcut -> handleLaunchAction(action, slot.wakeScreenForLaunch)
         }
     }
 
@@ -318,16 +316,6 @@ class ActionDispatcher(
                 }
             }
 
-            is SliderAction.LaunchDeepLink -> {
-                val ok = shizukuBridge.launchDeepLink(action.uri) ||
-                    launchDeepLinkFallback(action.uri)
-                if (ok) {
-                    DispatchOutcome(summary = "Opened ${action.label}")
-                } else {
-                    DispatchOutcome(error = "Failed to open ${action.uri}")
-                }
-            }
-
             else -> DispatchOutcome()
         }
     }
@@ -340,17 +328,9 @@ class ActionDispatcher(
         true
     }.getOrDefault(false)
 
-    private fun launchDeepLinkFallback(uri: String): Boolean = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        true
-    }.getOrDefault(false)
-
     private fun actionLabel(action: SliderAction): String = when (action) {
         is SliderAction.LaunchApp -> action.appLabel
         is SliderAction.LaunchShortcut -> action.shortcutLabel
-        is SliderAction.LaunchDeepLink -> action.label
         else -> "Action"
     }
 }
