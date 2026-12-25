@@ -42,7 +42,32 @@ On a OnePlus or Oppo phone with an Alert Slider and Android 12 or newer:
 
 **Actions stop working in the background?** [See the setup tips](docs/setup.md)
 
+## Known issues
+
+- The app shortcut list can be empty on OxygenOS 16. Opening whole apps isn't affected.
+
+## Permissions
+
+MacroAlerts has no internet permission and no tracking.
+
+| Permission | Why it's needed |
+| :--- | :--- |
+| Microphone | Record voice notes. They are saved on your phone. |
+| Notifications | Show the recording timer and that MacroAlerts is running |
+| Display over other apps | Start recording while the app is closed |
+| Do Not Disturb access | Switch Do Not Disturb on and off |
+| Modify system settings | Switch auto-rotate without Shizuku |
+| Bluetooth (Nearby devices) | Check whether Bluetooth is on |
+| See installed apps | Let you pick an app or shortcut to open |
+| Unrestricted battery | Stop the system closing the app |
+
+With Shizuku, the app can also switch Wi-Fi and Bluetooth, open app shortcuts and grant these permissions for you.
+
 ## Support
 
-Tested on the OnePlus Nord 4. If something is off on your phone, open an
-[issue](https://github.com/shivang-sharma-dev/macro-alerts/issues) with your model, OS version and Shizuku version.
+MacroAlerts is in beta and has only been tested on the OnePlus Nord 4.
+[Report a bug or suggest a feature](https://github.com/shivang-sharma-dev/macro-alerts/issues/new/choose).
+
+## License
+
+Copyright (C) 2026 Shivang Sharma. Licensed under the [GNU General Public License v3.0](LICENSE).
