@@ -24,9 +24,9 @@ OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.op
 
 ## Supported Devices
 
-Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** with a physical 3-position Alert Slider:
+Only the **OnePlus Nord 4** has been tested so far. The other phones below have a 3-position Alert Slider and should work on **Android 12 or newer**, but nobody has confirmed them yet.
 
-| Brand | Supported Series & Models | Notes |
+| Brand | Series & Models | Notes |
 | :--- | :--- | :--- |
 | **OnePlus (Numbered)** | **13, 13R**, **12, 12R**, **11, 11R**, **10 Pro**, **9 / 9 Pro / 9R / 9RT**, **8 / 8 Pro / 8T**, **7 / 7 Pro / 7T / 7T Pro** *(Android 12+)* | 10R & 10T omit the slider; 13T switched to the push-button Plus Key |
 | **OnePlus (Nord)** | **Nord 4** *(primary test device)*, **Nord 3**, **Nord 2 / 2T**, **Nord** | Nord CE models have no slider; Nord 5 uses the Plus Key |
@@ -35,4 +35,4 @@ Works on **OnePlus** and **Oppo** phones running **Android 12+ (`minSdk 31`)** w
 | **Oppo** | **Find N5**, **Find N3 / N3 Flip**, **Find X8 / X8 Pro** | Uses ColorOS OPlus ringer/slider framework |
 
 > [!NOTE]
-> Verified directly on **OnePlus Nord 4 5G (`CPH2661`, OxygenOS 16 / Android 16)**. If you test on another OnePlus/Oppo model or ColorOS build and notice different `alert_slider_mode` behavior, please open a [GitHub Issue](https://github.com/shivang-sharma-dev/macro-alerts/issues) with your device model and OS version.
+> Tested on the **OnePlus Nord 4 5G (`CPH2661`, OxygenOS 16 / Android 16)**. Tried another phone? [Open an issue](https://github.com/shivang-sharma-dev/macro-alerts/issues/new/choose) and say whether it works.

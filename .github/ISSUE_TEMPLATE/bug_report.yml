@@ -1,0 +1,75 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing MacroAlerts. Please check the [known issues](https://github.com/shivang-sharma-dev/macro-alerts#known-issues) first.
+        Issues are public, so leave out personal details, also in screenshots.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: OnePlus Nord 4 (CPH2661)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS version
+      description: Find it in Settings > About device.
+      placeholder: OxygenOS 16, Android 16
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: MacroAlerts version
+      description: Long-press the app icon and open App info to see it.
+      placeholder: 0.1.0-beta.2
+    validations:
+      required: true
+  - type: input
+    id: shizuku
+    attributes:
+      label: Shizuku version
+      description: Include the name if you use a fork. Write "none" if you don't use Shizuku.
+    validations:
+      required: true
+  - type: dropdown
+    id: position
+    attributes:
+      label: Slider position
+      multiple: true
+      options:
+        - Top
+        - Middle
+        - Bottom
+        - Not related to a position
+  - type: dropdown
+    id: action
+    attributes:
+      label: Action
+      multiple: true
+      options:
+        - Voice recording
+        - Open app
+        - App shortcut
+        - Torch
+        - Wi-Fi
+        - Bluetooth
+        - Do Not Disturb
+        - Auto-rotate
+        - Not related to an action
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what happened instead. Mention if the screen was off or locked.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
