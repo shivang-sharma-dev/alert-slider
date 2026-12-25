@@ -7,254 +7,93 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-@Immutable
-data class StudioColors(
-    val isDark: Boolean,
-    val canvas: Color,
-    val card: Color,
-    val cardElevated: Color,
-    val surfaceSubtle: Color,
-    val border: Color,
-    val divider: Color,
-    val inkPrimary: Color,
-    val inkSecondary: Color,
-    val inkTertiary: Color,
-    val onePlusRed: Color,
-    val onePlusRedBg: Color,
-    val studioGreen: Color,
-    val studioGreenBg: Color,
-    val studioGreenText: Color,
-    val amber: Color,
-    val amberBg: Color,
-    val actionBlue: Color,
-    val actionOrange: Color,
-    val actionViolet: Color,
-    val actionTeal: Color,
-    val actionSlate: Color,
-    val railBezelOuter: Color,
-    val railBezelBorder: Color,
-    val railTrack: Color,
-    val railThumbTop: Color,
-    val railThumbBottom: Color,
-    val railThumbBorder: Color,
-    val railGroove: Color,
-    val spotlightCardStart: Color,
-    val spotlightCardEnd: Color,
-    val navBg: Color,
-    val navActivePill: Color,
-    val navBorder: Color,
-)
+/** MacroAlerts is dark only, so there is a single palette. */
+object MacroColors {
+    val canvas = Color(0xFF050505)
+    val canvasGlow = Color(0xFF1C1C1C)
+    val ringInterior = Color(0xFF1D1D1D)
+    val card = Color(0xFF1A1A1A)
+    val cardBorder = Color(0xFF262626)
+    val divider = Color(0xFF282828)
+    val control = Color(0xFF2E2E2E)
+    val controlSelected = Color(0xFF4A4A4A)
+    val glassEdge = Color(0xFF333333)
+    val glassCentre = Color(0xFF484848)
 
-private val LightStudioColors = StudioColors(
-    isDark = false,
-    canvas = Color(0xFFF5F5F7),
-    card = Color(0xFFFFFFFF),
-    cardElevated = Color(0xFFFAFAFC),
-    surfaceSubtle = Color(0xFFECEEF2),
-    border = Color(0xFFE5E5EA),
-    divider = Color(0xFFEBEBF0),
-    inkPrimary = Color(0xFF111113),
-    inkSecondary = Color(0xFF6E6E73),
-    inkTertiary = Color(0xFF8E8E93),
-    onePlusRed = Color(0xFFEB0028),
-    onePlusRedBg = Color(0xFFFEECEE),
-    studioGreen = Color(0xFF22C55E),
-    studioGreenBg = Color(0xFFECFDF3),
-    studioGreenText = Color(0xFF15803D),
-    amber = Color(0xFFD97706),
-    amberBg = Color(0xFFFEF3C7),
-    actionBlue = Color(0xFF2563EB),
-    actionOrange = Color(0xFFEA580C),
-    actionViolet = Color(0xFF7C3AED),
-    actionTeal = Color(0xFF0D9488),
-    actionSlate = Color(0xFF64748B),
-    railBezelOuter = Color(0xFFE9EAEE),
-    railBezelBorder = Color(0xFFD4D6DE),
-    railTrack = Color(0xFFDDE0E7),
-    railThumbTop = Color(0xFFFFFFFF),
-    railThumbBottom = Color(0xFFE4E6EC),
-    railThumbBorder = Color(0xFFC7CAD4),
-    railGroove = Color(0xFFB4B8C4),
-    spotlightCardStart = Color(0xFF141418),
-    spotlightCardEnd = Color(0xFF23242D),
-    navBg = Color(0xFFFFFFFF),
-    navActivePill = Color(0xFFF0F1F5),
-    navBorder = Color(0xFFE4E5EC),
-)
+    val textPrimary = Color(0xFFF2F2F2)
+    val textSecondary = Color(0xFFA3A3A3)
+    val textDim = Color(0xFF7D7D7D)
+    val iconIdle = Color(0xFF6E6E6E)
+    val iconSelected = Color(0xFFBDBDBD)
 
-private val DarkStudioColors = StudioColors(
-    isDark = true,
-    canvas = Color(0xFF0A0A0C),
-    card = Color(0xFF161618),
-    cardElevated = Color(0xFF1E1E22),
-    surfaceSubtle = Color(0xFF222227),
-    border = Color(0xFF27272C),
-    divider = Color(0xFF242429),
-    inkPrimary = Color(0xFFF5F5F7),
-    inkSecondary = Color(0xFFA1A1AA),
-    inkTertiary = Color(0xFF71717A),
-    onePlusRed = Color(0xFFFF3B4E),
-    onePlusRedBg = Color(0xFF2D1217),
-    studioGreen = Color(0xFF34C759),
-    studioGreenBg = Color(0xFF12281A),
-    studioGreenText = Color(0xFF4ADE80),
-    amber = Color(0xFFFBBF24),
-    amberBg = Color(0xFF29200C),
-    actionBlue = Color(0xFF60A5FA),
-    actionOrange = Color(0xFFFB923C),
-    actionViolet = Color(0xFFA78BFA),
-    actionTeal = Color(0xFF2DD4BF),
-    actionSlate = Color(0xFF94A3B8),
-    railBezelOuter = Color(0xFF18181B),
-    railBezelBorder = Color(0xFF2E2E35),
-    railTrack = Color(0xFF0E0E11),
-    railThumbTop = Color(0xFF3A3A42),
-    railThumbBottom = Color(0xFF222228),
-    railThumbBorder = Color(0xFF52525B),
-    railGroove = Color(0xFF71717A),
-    spotlightCardStart = Color(0xFF191A22),
-    spotlightCardEnd = Color(0xFF252734),
-    navBg = Color(0xFF18181B),
-    navActivePill = Color(0xFF28282E),
-    navBorder = Color(0xFF2C2C33),
-)
-
-val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
-
-object StudioTheme {
-    val colors: StudioColors
-        @Composable
-        get() = LocalStudioColors.current
+    val red = Color(0xFFEF4B3E)
+    val green = Color(0xFF3FCF6B)
+    val amber = Color(0xFFF2B544)
 }
 
-private val StudioTypography = Typography(
-    headlineMedium = TextStyle(
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.6).sp,
-    ),
-    headlineSmall = TextStyle(
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.5).sp,
-    ),
-    titleLarge = TextStyle(
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.3).sp,
-    ),
-    titleMedium = TextStyle(
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.2).sp,
-    ),
-    titleSmall = TextStyle(
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.1).sp,
-    ),
-    bodyMedium = TextStyle(
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    bodySmall = TextStyle(
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
-    labelMedium = TextStyle(
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.Medium,
-    ),
-    labelSmall = TextStyle(
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        fontWeight = FontWeight.Medium,
-    ),
+private val MacroTypography = Typography(
+    headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Normal),
+    headlineSmall = TextStyle(fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Normal),
+    titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+    titleSmall = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 19.sp),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 17.sp),
+    labelLarge = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
 )
 
 @Composable
-fun AlertSliderTheme(
-    darkTheme: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val palette = if (darkTheme) DarkStudioColors else LightStudioColors
-    val m3Scheme = if (darkTheme) {
-        darkColorScheme(
-            primary = palette.inkPrimary,
-            onPrimary = palette.canvas,
-            primaryContainer = palette.surfaceSubtle,
-            onPrimaryContainer = palette.inkPrimary,
-            secondary = palette.studioGreen,
-            onSecondary = Color.White,
-            background = palette.canvas,
-            onBackground = palette.inkPrimary,
-            surface = palette.card,
-            onSurface = palette.inkPrimary,
-            surfaceVariant = palette.surfaceSubtle,
-            onSurfaceVariant = palette.inkSecondary,
-            outline = palette.border,
-            outlineVariant = palette.divider,
-            error = palette.onePlusRed,
-            errorContainer = palette.onePlusRedBg,
-            onErrorContainer = palette.onePlusRed,
-        )
-    } else {
-        lightColorScheme(
-            primary = palette.inkPrimary,
-            onPrimary = Color.White,
-            primaryContainer = palette.surfaceSubtle,
-            onPrimaryContainer = palette.inkPrimary,
-            secondary = palette.studioGreen,
-            onSecondary = Color.White,
-            background = palette.canvas,
-            onBackground = palette.inkPrimary,
-            surface = palette.card,
-            onSurface = palette.inkPrimary,
-            surfaceVariant = palette.surfaceSubtle,
-            onSurfaceVariant = palette.inkSecondary,
-            outline = palette.border,
-            outlineVariant = palette.divider,
-            error = palette.onePlusRed,
-            errorContainer = palette.onePlusRedBg,
-            onErrorContainer = palette.onePlusRed,
-        )
-    }
-
-    CompositionLocalProvider(LocalStudioColors provides palette) {
-        MaterialTheme(
-            colorScheme = m3Scheme,
-            typography = StudioTypography,
-            content = content,
-        )
-    }
+fun AlertSliderTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = MacroColors.textPrimary,
+            onPrimary = MacroColors.canvas,
+            secondary = MacroColors.green,
+            background = MacroColors.canvas,
+            onBackground = MacroColors.textPrimary,
+            surface = MacroColors.card,
+            onSurface = MacroColors.textPrimary,
+            surfaceVariant = MacroColors.control,
+            onSurfaceVariant = MacroColors.textSecondary,
+            outline = MacroColors.cardBorder,
+            outlineVariant = MacroColors.divider,
+            error = MacroColors.red,
+        ),
+        typography = MacroTypography,
+        content = content,
+    )
 }
 
+/** Near-black backdrop that is slightly lifted in the middle, like a dim stage. */
 @Composable
-fun StudioCanvasBackground(
+fun MacroBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioTheme.colors.canvas),
+            .background(MacroColors.canvas)
+            .drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(MacroColors.canvasGlow, MacroColors.canvas),
+                        center = Offset(size.width / 2f, size.height * 0.5f),
+                        radius = size.height * 0.62f,
+                    ),
+                )
+            },
         content = content,
     )
 }

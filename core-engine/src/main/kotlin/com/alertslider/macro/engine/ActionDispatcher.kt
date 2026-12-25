@@ -7,14 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.provider.Settings
 import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.SliderAction
-import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.model.SystemToggleType
@@ -84,30 +82,27 @@ class ActionDispatcher(
         }
     }
 
-    suspend fun handlePositionTransition(
-        newPosition: SliderPosition,
-        previousPosition: SliderPosition?,
-        configuration: SliderConfiguration,
-    ): DispatchOutcome {
-        // 1. Check if we were recording in HOLD_IN_POSITION mode and left that slot
-        val currentRec = recordingController.recordingState.value
-        if (currentRec is RecordingState.Recording &&
-            currentRec.triggerMode == RecordingTriggerMode.HOLD_IN_POSITION &&
-            currentRec.triggerPosition != newPosition
+    /**
+     * Ends whatever belonged to the position the slider just left. This runs at once, even when the
+     * new position's own action still has to wait.
+     */
+    fun onLeftPosition(newPosition: SliderPosition): DispatchOutcome {
+        // An app queued for unlock belongs to the old position, so it no longer opens.
+        clearPendingLaunch()
+
+        val recording = recordingController.recordingState.value
+        if (recording is RecordingState.Recording &&
+            recording.triggerMode == RecordingTriggerMode.HOLD_IN_POSITION &&
+            recording.triggerPosition != newPosition
         ) {
             recordingController.stopRecording()
             onAfterStopRecording()
-            val newSlot = configuration.slotFor(newPosition)
-            if (newSlot.action is SliderAction.None) {
-                return DispatchOutcome(
-                    summary = "Saved ${currentRec.fileName}",
-                    recordingStartedOrStopped = true,
-                )
-            }
+            return DispatchOutcome(
+                summary = "Saved ${recording.fileName}",
+                recordingStartedOrStopped = true,
+            )
         }
-
-        val slot = configuration.slotFor(newPosition)
-        return executeSlotAction(slot)
+        return DispatchOutcome()
     }
 
     suspend fun executeSlotAction(slot: SlotConfig): DispatchOutcome {
@@ -119,8 +114,7 @@ class ActionDispatcher(
             is SliderAction.SystemToggle -> handleSystemToggle(action.toggleType)
 
             is SliderAction.LaunchApp,
-            is SliderAction.LaunchShortcut,
-            is SliderAction.LaunchDeepLink -> handleLaunchAction(action, slot.wakeScreenForLaunch)
+            is SliderAction.LaunchShortcut -> handleLaunchAction(action, slot.wakeScreenForLaunch)
         }
     }
 
@@ -318,16 +312,6 @@ class ActionDispatcher(
                 }
             }
 
-            is SliderAction.LaunchDeepLink -> {
-                val ok = shizukuBridge.launchDeepLink(action.uri) ||
-                    launchDeepLinkFallback(action.uri)
-                if (ok) {
-                    DispatchOutcome(summary = "Opened ${action.label}")
-                } else {
-                    DispatchOutcome(error = "Failed to open ${action.uri}")
-                }
-            }
-
             else -> DispatchOutcome()
         }
     }
@@ -340,17 +324,9 @@ class ActionDispatcher(
         true
     }.getOrDefault(false)
 
-    private fun launchDeepLinkFallback(uri: String): Boolean = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        true
-    }.getOrDefault(false)
-
     private fun actionLabel(action: SliderAction): String = when (action) {
         is SliderAction.LaunchApp -> action.appLabel
         is SliderAction.LaunchShortcut -> action.shortcutLabel
-        is SliderAction.LaunchDeepLink -> action.label
         else -> "Action"
     }
 }

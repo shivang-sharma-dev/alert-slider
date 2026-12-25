@@ -80,12 +80,6 @@ class ShizukuUserService : IShizukuUserService.Stub() {
         return result.startsWith("EXIT=0")
     }
 
-    override fun launchDeepLink(uri: String): Boolean {
-        val safeUri = shellQuote(uri)
-        val result = runShellCommand("am start --user 0 -a android.intent.action.VIEW -d $safeUri")
-        return result.startsWith("EXIT=0")
-    }
-
     override fun queryShortcutsJson(targetPackage: String): String {
         val rawDump = runShellCommand("dumpsys shortcut")
         val parsed = ShortcutDumpParser.parse(rawDump, targetPackage)

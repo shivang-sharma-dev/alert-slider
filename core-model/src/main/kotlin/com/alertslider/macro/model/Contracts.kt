@@ -8,8 +8,12 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface SliderConfigRepository {
     val configFlow: Flow<SliderConfiguration>
+
+    /** False until the first-launch guide has been finished once. */
+    val onboardingCompletedFlow: Flow<Boolean>
     suspend fun updateSlot(slot: SlotConfig)
     suspend fun setServiceEnabled(enabled: Boolean)
+    suspend fun setOnboardingCompleted(completed: Boolean)
 }
 
 /**
@@ -29,7 +33,6 @@ interface EngineController {
     fun startService()
     fun stopService()
     fun stopActiveRecording()
-    fun testSlot(position: SliderPosition)
     fun clearError()
 }
 

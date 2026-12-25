@@ -93,15 +93,7 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun openShizukuApp() {
-                val intent = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
-                if (intent != null) {
-                    startActivity(intent)
-                } else {
-                    startSafeSettingsIntent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://shizuku.rikka.app/download/"),
-                    )
-                }
+                packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let(::startActivity)
             }
 
             override fun shareRecordingUri(contentUri: String, displayName: String) {
