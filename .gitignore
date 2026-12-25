@@ -14,3 +14,8 @@ captures/
 *.keystore
 *signing*.properties
 
+
+# Private notes for AI assistants
+AGENTS.md
+CLAUDE.md
+CONTEXT.local.md
