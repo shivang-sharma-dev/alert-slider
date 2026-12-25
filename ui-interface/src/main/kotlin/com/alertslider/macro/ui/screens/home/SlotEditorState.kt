@@ -24,7 +24,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
     private var pickedMode by mutableStateOf<RecordingTriggerMode?>(null)
     private var pickedApp by mutableStateOf<SliderAction.LaunchApp?>(null)
     private var pickedShortcut by mutableStateOf<SliderAction.LaunchShortcut?>(null)
-    private var pickedRestoreRinger by mutableStateOf<Boolean?>(null)
     private var pickedWakeScreen by mutableStateOf<Boolean?>(null)
 
     /** Moves to [newPosition], dropping unsaved changes. Does nothing if it is already shown. */
@@ -39,7 +38,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
         pickedMode = null
         pickedApp = null
         pickedShortcut = null
-        pickedRestoreRinger = null
         pickedWakeScreen = null
     }
 
@@ -59,10 +57,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
             else -> return
         }
         pickedItem = ActionItem.of(action)
-    }
-
-    fun pickRestoreRinger(enabled: Boolean) {
-        pickedRestoreRinger = enabled
     }
 
     fun pickWakeScreen(enabled: Boolean) {
@@ -99,12 +93,9 @@ class SlotEditorState(initialPosition: SliderPosition) {
         return SlotConfig(
             position = saved.position,
             action = action,
-            restorePreviousRingerMode = restoreRinger(saved),
             wakeScreenForLaunch = opensSomething(item) && wakeScreen(saved),
         )
     }
-
-    fun restoreRinger(saved: SlotConfig): Boolean = pickedRestoreRinger ?: saved.restorePreviousRingerMode
 
     fun wakeScreen(saved: SlotConfig): Boolean = pickedWakeScreen ?: saved.wakeScreenForLaunch
 

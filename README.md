@@ -29,8 +29,7 @@
 </p>
 
 Record a voice note, open an app or shortcut, or switch the torch, Wi-Fi, Bluetooth, Do Not
-Disturb or auto-rotate. Turn on Macro Mode to go back to your previous Ring, Vibrate or Silent
-mode after each action.
+Disturb or auto-rotate. The slider still does its normal Ring, Vibrate and Silent job.
 
 Built with Kotlin and Jetpack Compose. No root, no telemetry, no internet permission.
 

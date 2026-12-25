@@ -9,7 +9,7 @@ flowchart TD
     app[":app (Manifest, MainActivity, AppContainer)"]
     ui[":ui-interface (Ring Home, Onboarding, Picker, Recordings, Setup)"]
     ds[":ui-design-system (Dark Theme, Action Ring, Icon Row, Position Switch)"]
-    engine[":core-engine (AlertSliderService, RingerModeRestorer, AudioRecorder, Dispatcher)"]
+    engine[":core-engine (AlertSliderService, SliderPositionTracker, AudioRecorder, Dispatcher)"]
     shizuku[":core-shizuku (ShizukuBridge, AIDL UserService UID 2000, ShortcutDumpParser)"]
     data[":core-data (DataStore ConfigRepo, MediaStore RecordingsRepo)"]
     model[":core-model (Pure Kotlin Domain Models & Contracts)"]
@@ -28,7 +28,7 @@ macro-alerts/
 ├── core-model/          # Pure Kotlin domain models, serialization, and repository/engine contracts
 ├── core-data/           # DataStore configuration persistence & scoped MediaStore recordings repo
 ├── core-shizuku/        # Shizuku bridge, AIDL UserService (UID 2000), shortcut parser & toggles
-├── core-engine/         # AlertSliderService, RingerModeRestorer, AudioRecordingController, ActionDispatcher
+├── core-engine/         # AlertSliderService, SliderPositionTracker, AudioRecordingController, ActionDispatcher
 ├── ui-design-system/    # Dark colours, glowing action ring, icon row, position switch, controls
 └── ui-interface/        # Ring home, onboarding, picker, recordings, setup + Roborazzi tests
 ```

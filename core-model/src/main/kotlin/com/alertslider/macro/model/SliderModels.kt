@@ -9,9 +9,14 @@ import kotlinx.serialization.Serializable
 enum class SliderPosition(
     val displayName: String,
     val nativeRingerLabel: String,
+    /**
+     * How long the slider has to stay here before the action runs. Only Middle waits, because it
+     * is the one position the slider passes on the way to another.
+     */
+    val settleSeconds: Int = 0,
 ) {
     TOP(displayName = "Top", nativeRingerLabel = "Silent"),
-    MIDDLE(displayName = "Middle", nativeRingerLabel = "Vibrate"),
+    MIDDLE(displayName = "Middle", nativeRingerLabel = "Vibrate", settleSeconds = 1),
     BOTTOM(displayName = "Bottom", nativeRingerLabel = "Ring"),
 }
 
@@ -66,7 +71,6 @@ sealed interface SliderAction {
 data class SlotConfig(
     val position: SliderPosition,
     val action: SliderAction = SliderAction.None,
-    val restorePreviousRingerMode: Boolean = false,
     val wakeScreenForLaunch: Boolean = false,
 )
 

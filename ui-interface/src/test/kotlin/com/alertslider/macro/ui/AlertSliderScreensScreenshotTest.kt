@@ -34,6 +34,7 @@ import com.alertslider.macro.ui.contract.AlertSliderUiDependencies
 import com.alertslider.macro.ui.contract.PlatformUiActions
 import com.alertslider.macro.ui.design.components.ActionItem
 import com.alertslider.macro.ui.navigation.AlertSliderApp
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -49,9 +50,15 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Half resolution keeps the glow gradients from bloating the repository. */
+/**
+ * Half resolution keeps the glow gradients from bloating the repository. The comparison allows each
+ * colour channel to be off by 2 of 255, because macOS and Linux round blended colours differently.
+ */
 @OptIn(ExperimentalRoborazziApi::class)
-private val HALF_SIZE = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5))
+private val HALF_SIZE = RoborazziOptions(
+    recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
+    compareOptions = RoborazziOptions.CompareOptions(imageComparator = SimpleImageComparator(maxDistance = 0.016f)),
+)
 
 private const val PHONE_DARK = "w412dp-h915dp-night-xxhdpi"
 private const val PHONE_SYSTEM_LIGHT = "w412dp-h915dp-notnight-xxhdpi"
@@ -75,7 +82,6 @@ class AlertSliderScreensScreenshotTest {
     private val voiceSlot = SlotConfig(
         position = SliderPosition.TOP,
         action = SliderAction.VoiceRecording(RecordingTriggerMode.HOLD_IN_POSITION),
-        restorePreviousRingerMode = true,
     )
     private val config = MutableStateFlow(
         SliderConfiguration(
@@ -236,7 +242,9 @@ class AlertSliderScreensScreenshotTest {
         capture("onboarding_1_welcome.png")
         composeRule.onNodeWithText("Get started").performClick()
         capture("onboarding_2_shizuku.png")
-        composeRule.onNodeWithText("Skip for now").performClick()
+        // Without Shizuku there is nothing to open, so the guide just moves on.
+        composeRule.onNodeWithText("Skip for now").assertDoesNotExist()
+        composeRule.onNodeWithText("Continue").performClick()
         capture("onboarding_3_permissions.png")
         composeRule.onNodeWithText("Continue").performClick()
         capture("onboarding_4_off.png")

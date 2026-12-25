@@ -55,13 +55,13 @@ import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
+import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.ui.design.MacroColors
 import com.alertslider.macro.ui.design.components.ActionIconRow
 import com.alertslider.macro.ui.design.components.ActionItem
 import com.alertslider.macro.ui.design.components.ActionRing
 import com.alertslider.macro.ui.design.components.GlassButton
-import com.alertslider.macro.ui.design.components.MacroDivider
 import com.alertslider.macro.ui.design.components.NoticeBar
 import com.alertslider.macro.ui.design.components.PositionSwitch
 import com.alertslider.macro.ui.design.components.RingOptionPill
@@ -118,12 +118,9 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ScreenHeader(title = "MacroAlerts") {
-            RoundIconButton(
-                icon = Icons.Rounded.Tune,
-                contentDescription = "Options",
-                enabled = item != ActionItem.NO_ACTION,
-                onClick = { showOptions = true },
-            )
+            if (SlotEditorState.opensSomething(item)) {
+                RoundIconButton(Icons.Rounded.Tune, "Options", onClick = { showOptions = true })
+            }
             RoundIconButton(Icons.Rounded.GraphicEq, "Recordings", onOpenRecordings)
             RoundIconButton(Icons.Rounded.Settings, "Setup", onOpenSetup)
         }
@@ -212,15 +209,10 @@ fun HomeScreen(
         Spacer(Modifier.height(22.dp))
     }
 
-    if (showOptions && item != ActionItem.NO_ACTION) {
+    if (showOptions && SlotEditorState.opensSomething(item)) {
         OptionsSheet(
             title = "${editor.position.displayName} options",
-            restoreRinger = editor.restoreRinger(saved),
-            wakeScreen = editor.wakeScreen(saved).takeIf { SlotEditorState.opensSomething(item) },
-            onRestoreRinger = { enabled ->
-                editor.pickRestoreRinger(enabled)
-                if (inUse) onSaveSlot(saved.copy(restorePreviousRingerMode = enabled))
-            },
+            wakeScreen = editor.wakeScreen(saved),
             onWakeScreen = { enabled ->
                 editor.pickWakeScreen(enabled)
                 if (inUse) onSaveSlot(saved.copy(wakeScreenForLaunch = enabled))
@@ -312,18 +304,27 @@ private fun describe(
     item == ActionItem.OPEN_APP && editor.app(saved) == null -> "Choose the app to open."
     item.needsShizuku && !shizukuReady -> "Needs Shizuku, which isn't ready yet."
     item == ActionItem.APP_SHORTCUT && editor.shortcut(saved) == null -> "Choose the shortcut to open."
-    else -> when (item) {
-        ActionItem.VOICE_RECORDING -> when (editor.recordingMode(saved)) {
-            RecordingTriggerMode.HOLD_IN_POSITION -> "Slide here to record. Slide away to save."
-            RecordingTriggerMode.TOGGLE -> "Slide here to start. Slide here again to save."
+    else -> actionDescription(item, editor.recordingMode(saved), saved.position)
+}
+
+private fun actionDescription(item: ActionItem, mode: RecordingTriggerMode, position: SliderPosition): String {
+    val trigger = when (val seconds = position.settleSeconds) {
+        0 -> "Slide here"
+        1 -> "Stay here for 1 second"
+        else -> "Stay here for $seconds seconds"
+    }
+    return when (item) {
+        ActionItem.VOICE_RECORDING -> when (mode) {
+            RecordingTriggerMode.HOLD_IN_POSITION -> "$trigger to record. Slide away to save."
+            RecordingTriggerMode.TOGGLE -> "$trigger to start. Do it again to save."
         }
-        ActionItem.TORCH -> "Slide here to turn the torch on or off."
-        ActionItem.DO_NOT_DISTURB -> "Slide here to turn it on or off."
-        ActionItem.WIFI -> "Slide here to turn Wi-Fi on or off."
-        ActionItem.BLUETOOTH -> "Slide here to turn Bluetooth on or off."
-        ActionItem.AUTO_ROTATE -> "Slide here to turn auto-rotate on or off."
-        ActionItem.OPEN_APP -> "Slide here to open this app."
-        ActionItem.APP_SHORTCUT -> "Slide here to open this shortcut."
+        ActionItem.TORCH -> "$trigger to turn the torch on or off."
+        ActionItem.DO_NOT_DISTURB -> "$trigger to turn it on or off."
+        ActionItem.WIFI -> "$trigger to turn Wi-Fi on or off."
+        ActionItem.BLUETOOTH -> "$trigger to turn Bluetooth on or off."
+        ActionItem.AUTO_ROTATE -> "$trigger to turn auto-rotate on or off."
+        ActionItem.OPEN_APP -> "$trigger to open this app."
+        ActionItem.APP_SHORTCUT -> "$trigger to open this shortcut."
         ActionItem.NO_ACTION -> "The slider only does its usual job here."
     }
 }
@@ -412,9 +413,7 @@ private fun formatElapsed(seconds: Long): String = "%02d:%02d".format(seconds / 
 @Composable
 private fun OptionsSheet(
     title: String,
-    restoreRinger: Boolean,
-    wakeScreen: Boolean?,
-    onRestoreRinger: (Boolean) -> Unit,
+    wakeScreen: Boolean,
     onWakeScreen: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -435,20 +434,11 @@ private fun OptionsSheet(
                 modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
             )
             SwitchRow(
-                title = "Macro Mode",
-                subtitle = "Goes back to your previous Ring, Vibrate or Silent mode",
-                checked = restoreRinger,
-                onCheckedChange = onRestoreRinger,
+                title = "Wake screen",
+                subtitle = "Turns the screen on if the phone is locked",
+                checked = wakeScreen,
+                onCheckedChange = onWakeScreen,
             )
-            if (wakeScreen != null) {
-                MacroDivider()
-                SwitchRow(
-                    title = "Wake screen",
-                    subtitle = "Turns the screen on if the phone is locked",
-                    checked = wakeScreen,
-                    onCheckedChange = onWakeScreen,
-                )
-            }
         }
     }
 }

@@ -13,7 +13,6 @@ import android.provider.Settings
 import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.RecordingTriggerMode
 import com.alertslider.macro.model.SliderAction
-import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.model.SlotConfig
 import com.alertslider.macro.model.SystemToggleType
@@ -83,30 +82,27 @@ class ActionDispatcher(
         }
     }
 
-    suspend fun handlePositionTransition(
-        newPosition: SliderPosition,
-        previousPosition: SliderPosition?,
-        configuration: SliderConfiguration,
-    ): DispatchOutcome {
-        // 1. Check if we were recording in HOLD_IN_POSITION mode and left that slot
-        val currentRec = recordingController.recordingState.value
-        if (currentRec is RecordingState.Recording &&
-            currentRec.triggerMode == RecordingTriggerMode.HOLD_IN_POSITION &&
-            currentRec.triggerPosition != newPosition
+    /**
+     * Ends whatever belonged to the position the slider just left. This runs at once, even when the
+     * new position's own action still has to wait.
+     */
+    fun onLeftPosition(newPosition: SliderPosition): DispatchOutcome {
+        // An app queued for unlock belongs to the old position, so it no longer opens.
+        clearPendingLaunch()
+
+        val recording = recordingController.recordingState.value
+        if (recording is RecordingState.Recording &&
+            recording.triggerMode == RecordingTriggerMode.HOLD_IN_POSITION &&
+            recording.triggerPosition != newPosition
         ) {
             recordingController.stopRecording()
             onAfterStopRecording()
-            val newSlot = configuration.slotFor(newPosition)
-            if (newSlot.action is SliderAction.None) {
-                return DispatchOutcome(
-                    summary = "Saved ${currentRec.fileName}",
-                    recordingStartedOrStopped = true,
-                )
-            }
+            return DispatchOutcome(
+                summary = "Saved ${recording.fileName}",
+                recordingStartedOrStopped = true,
+            )
         }
-
-        val slot = configuration.slotFor(newPosition)
-        return executeSlotAction(slot)
+        return DispatchOutcome()
     }
 
     suspend fun executeSlotAction(slot: SlotConfig): DispatchOutcome {

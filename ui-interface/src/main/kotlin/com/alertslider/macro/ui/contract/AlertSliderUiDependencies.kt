@@ -17,6 +17,8 @@ interface PlatformUiActions {
     fun openBatteryOptimizationSettings()
     fun openAppDetailsSettings()
     fun openDeveloperOptions()
+
+    /** Opens the installed Shizuku. Does nothing if there is none. */
     fun openShizukuApp()
     fun shareRecordingUri(contentUri: String, displayName: String)
 }
