@@ -310,6 +310,7 @@ private fun describe(
 private fun actionDescription(item: ActionItem, mode: RecordingTriggerMode, position: SliderPosition): String {
     val trigger = when (val seconds = position.settleSeconds) {
         0 -> "Slide here"
+        1 -> "Stay here for 1 second"
         else -> "Stay here for $seconds seconds"
     }
     return when (item) {

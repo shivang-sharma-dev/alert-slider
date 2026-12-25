@@ -20,7 +20,7 @@ OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.op
 ## How the positions work
 
 - **Top** and **Bottom** run their action as soon as you slide there.
-- **Middle** waits 2 seconds first, so sliding past it does nothing.
+- **Middle** waits 1 second first, so sliding past it does nothing.
 
 ## Supported Devices
 

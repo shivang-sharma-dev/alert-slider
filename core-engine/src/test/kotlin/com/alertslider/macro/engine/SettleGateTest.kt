@@ -20,17 +20,17 @@ class SettleGateTest {
     fun `sliding past middle only runs the final position`() = runTest {
         val gate = SettleGate(this)
         gate.slideTo(SliderPosition.MIDDLE)
-        advanceTimeBy(1_900)
+        advanceTimeBy(900)
         gate.slideTo(SliderPosition.BOTTOM)
         advanceUntilIdle()
         assertEquals(listOf(SliderPosition.BOTTOM), ran)
     }
 
     @Test
-    fun `middle runs once after two seconds`() = runTest {
+    fun `middle runs once after one second`() = runTest {
         val gate = SettleGate(this)
         gate.slideTo(SliderPosition.MIDDLE)
-        advanceTimeBy(1_999)
+        advanceTimeBy(999)
         runCurrent()
         assertEquals(emptyList<SliderPosition>(), ran)
         advanceTimeBy(2)
@@ -54,7 +54,7 @@ class SettleGateTest {
             delay(500)
             ran += SliderPosition.MIDDLE
         }
-        advanceTimeBy(2_100)
+        advanceTimeBy(1_100)
         gate.slideTo(SliderPosition.TOP)
         advanceUntilIdle()
         assertEquals(listOf(SliderPosition.TOP, SliderPosition.MIDDLE), ran)

@@ -16,7 +16,7 @@ enum class SliderPosition(
     val settleSeconds: Int = 0,
 ) {
     TOP(displayName = "Top", nativeRingerLabel = "Silent"),
-    MIDDLE(displayName = "Middle", nativeRingerLabel = "Vibrate", settleSeconds = 2),
+    MIDDLE(displayName = "Middle", nativeRingerLabel = "Vibrate", settleSeconds = 1),
     BOTTOM(displayName = "Bottom", nativeRingerLabel = "Ring"),
 }
 
