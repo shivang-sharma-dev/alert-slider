@@ -1,0 +1,20 @@
+name: Suggestion
+description: An action, option or change you would like
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would you use it?
+      description: An example helps to decide what to build first.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: OnePlus Nord 4
