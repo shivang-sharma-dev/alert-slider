@@ -5,7 +5,7 @@
 1. Install and start **Shizuku** (the official app or a fork you prefer) via **Wireless Debugging**.
 2. Install the app APK and follow the first-launch guide:
    - Allow MacroAlerts in Shizuku, then tap **Allow all** to grant every permission (Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
-   - Turn off **Normal Alert Slider** to use your macros. The switch is also on the main screen.
+   - Turn off **Normal Alert Slider** to use your macros. The switch is also in **Settings**.
 
 <details>
 <summary><strong>OxygenOS 16 / ColorOS 17 Background Hardening Tips (Recommended)</strong></summary>
@@ -19,7 +19,7 @@ OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.op
 
 ## Normal Alert Slider or macros
 
-The switch at the top of the main screen decides what the slider does:
+The **Normal Alert Slider** switch in Settings decides what the slider does:
 
 - **On:** it works like any Alert Slider, with Ring, Vibrate and Silent. Macros don't run.
 - **Off:** it only runs your macros. The ringer and its Live Alert stay out of the way, and a position with no action does nothing.

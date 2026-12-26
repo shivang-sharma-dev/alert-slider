@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,16 +23,12 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,13 +63,11 @@ import com.alertslider.macro.ui.design.components.ActionIconRow
 import com.alertslider.macro.ui.design.components.ActionItem
 import com.alertslider.macro.ui.design.components.ActionRing
 import com.alertslider.macro.ui.design.components.GlassButton
-import com.alertslider.macro.ui.design.components.MacroCard
 import com.alertslider.macro.ui.design.components.NoticeBar
 import com.alertslider.macro.ui.design.components.PositionSwitch
 import com.alertslider.macro.ui.design.components.RingOptionPill
 import com.alertslider.macro.ui.design.components.RoundIconButton
 import com.alertslider.macro.ui.design.components.ScreenHeader
-import com.alertslider.macro.ui.design.components.SwitchRow
 import com.alertslider.macro.ui.design.components.rememberAppIcon
 import kotlinx.coroutines.delay
 
@@ -86,11 +79,10 @@ fun HomeScreen(
     liveState: EngineLiveState,
     diagnostics: DiagnosticStatus,
     editor: SlotEditorState,
-    onNormalSliderChange: (Boolean) -> Unit,
     onSaveSlot: (SlotConfig) -> Unit,
     onOpenPicker: (shortcutsOnly: Boolean) -> Unit,
     onOpenRecordings: () -> Unit,
-    onOpenSetup: () -> Unit,
+    onOpenSettings: () -> Unit,
     onStopRecording: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,7 +93,6 @@ fun HomeScreen(
     val inUse = editor.isInUse(saved)
     val shizukuReady = diagnostics.shizukuStatus == ShizukuStatus.READY
     val haptics = LocalHapticFeedback.current
-    var showOptions by remember { mutableStateOf(false) }
 
     val appIcon = rememberAppIcon(editor.app(saved)?.packageName)
     val shortcutIcon = rememberAppIcon(editor.shortcut(saved)?.packageName)
@@ -126,24 +117,8 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ScreenHeader(title = "MacroAlerts") {
-            if (SlotEditorState.opensSomething(item)) {
-                RoundIconButton(Icons.Rounded.Tune, "Options", onClick = { showOptions = true })
-            }
             RoundIconButton(Icons.Rounded.GraphicEq, "Recordings", onOpenRecordings)
-            RoundIconButton(Icons.Rounded.Settings, "Setup", onOpenSetup)
-        }
-
-        MacroCard(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
-            SwitchRow(
-                title = "Normal Alert Slider",
-                subtitle = if (config.serviceEnabled) {
-                    "Off, the slider only runs your macros"
-                } else {
-                    "On, for Ring, Vibrate and Silent"
-                },
-                checked = !config.serviceEnabled,
-                onCheckedChange = onNormalSliderChange,
-            )
+            RoundIconButton(Icons.Rounded.Settings, "Settings", onOpenSettings)
         }
 
         HomeNotice(
@@ -152,7 +127,7 @@ fun HomeScreen(
             shizukuReady = shizukuReady,
             onStopRecording = onStopRecording,
             onClearError = onClearError,
-            onOpenSetup = onOpenSetup,
+            onOpenSettings = onOpenSettings,
         )
 
         Spacer(Modifier.height(8.dp))
@@ -241,18 +216,6 @@ fun HomeScreen(
 
         Spacer(Modifier.height(22.dp))
     }
-
-    if (showOptions && SlotEditorState.opensSomething(item)) {
-        OptionsSheet(
-            title = "${editor.position.displayName} options",
-            wakeScreen = editor.wakeScreen(saved),
-            onWakeScreen = { enabled ->
-                editor.pickWakeScreen(enabled)
-                if (inUse) onSaveSlot(saved.copy(wakeScreenForLaunch = enabled))
-            },
-            onDismiss = { showOptions = false },
-        )
-    }
 }
 
 /** Shows what the slider does by itself. Macros can't be edited until it is turned off. */
@@ -268,7 +231,7 @@ private fun NormalSliderRing(position: SliderPosition, modifier: Modifier = Modi
             iconTint = MacroColors.textPrimary,
             appIcon = null,
             title = position.nativeRingerLabel,
-            description = "Turn off Normal Alert Slider to use your macros.",
+            description = "Turn off Normal Alert Slider in Settings to use your macros.",
         )
     }
 }
@@ -420,7 +383,7 @@ private fun HomeNotice(
     shizukuReady: Boolean,
     onStopRecording: () -> Unit,
     onClearError: () -> Unit,
-    onOpenSetup: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val recording = liveState.recordingState as? RecordingState.Recording
     val error = liveState.lastError
@@ -443,15 +406,15 @@ private fun HomeNotice(
             shizukuMissing -> NoticeBar(
                 text = "Start Shizuku so sliding no longer changes Ring, Vibrate or Silent",
                 accent = MacroColors.amber,
-                actionText = "Setup",
-                onAction = onOpenSetup,
+                actionText = "Settings",
+                onAction = onOpenSettings,
                 modifier = barModifier,
             )
             holdUnsupported -> NoticeBar(
                 text = "This phone still changes Ring, Vibrate and Silent when you slide",
                 accent = MacroColors.amber,
-                actionText = "Setup",
-                onAction = onOpenSetup,
+                actionText = "Settings",
+                onAction = onOpenSettings,
                 modifier = barModifier,
             )
         }
@@ -471,37 +434,3 @@ private fun rememberElapsedSeconds(recording: RecordingState.Recording): Long {
 }
 
 private fun formatElapsed(seconds: Long): String = "%02d:%02d".format(seconds / 60, seconds % 60)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun OptionsSheet(
-    title: String,
-    wakeScreen: Boolean,
-    onWakeScreen: (Boolean) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MacroColors.card,
-        contentColor = MacroColors.textPrimary,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
-            )
-            SwitchRow(
-                title = "Wake screen",
-                subtitle = "Turns the screen on if the phone is locked",
-                checked = wakeScreen,
-                onCheckedChange = onWakeScreen,
-            )
-        }
-    }
-}

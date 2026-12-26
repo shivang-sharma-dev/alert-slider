@@ -13,6 +13,7 @@ interface SliderConfigRepository {
     val onboardingCompletedFlow: Flow<Boolean>
     suspend fun updateSlot(slot: SlotConfig)
     suspend fun setServiceEnabled(enabled: Boolean)
+    suspend fun setWakeScreenForLaunch(enabled: Boolean)
     suspend fun setOnboardingCompleted(completed: Boolean)
 }
 

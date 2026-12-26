@@ -24,7 +24,7 @@
 <p align="center">
   <img src="ui-interface/src/test/screenshots/onboarding_1_welcome.png" alt="Welcome screen of the first-launch guide" width="32%">
   <img src="ui-interface/src/test/screenshots/home_voice.png" alt="Main screen with Voice Recording set for the Top position" width="32%">
-  <img src="ui-interface/src/test/screenshots/setup.png" alt="Setup screen with Shizuku status and permissions" width="32%">
+  <img src="ui-interface/src/test/screenshots/settings.png" alt="Settings screen with the Normal Alert Slider switch, Shizuku status and permissions" width="32%">
 </p>
 
 Record a voice note, open an app or shortcut, or switch the torch, Wi-Fi, Bluetooth, Do Not

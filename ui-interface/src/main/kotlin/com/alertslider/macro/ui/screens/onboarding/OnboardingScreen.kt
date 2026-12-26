@@ -202,7 +202,7 @@ private fun ColumnScope.PermissionsStep(
         text = if (canGrantAll) {
             "Allow everything in one tap, or pick them one by one."
         } else {
-            "Tap each one to allow it. You can change these later in Setup."
+            "Tap each one to allow it. You can change these later in Settings."
         },
     ) {
         PermissionList(status = diagnostics, actions = platformActions)

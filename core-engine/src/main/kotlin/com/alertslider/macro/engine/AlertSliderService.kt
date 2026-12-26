@@ -273,7 +273,7 @@ class AlertSliderService : Service() {
                     val config = latestConfig
                     val slot = config.slotFor(transition.newPosition)
                     if (config.serviceEnabled && slot.action !is SliderAction.None) {
-                        applyOutcome(dispatcher.executeSlotAction(slot))
+                        applyOutcome(dispatcher.executeSlotAction(slot, config.wakeScreenForLaunch))
                     }
                 }
             }

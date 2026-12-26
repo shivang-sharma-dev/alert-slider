@@ -105,7 +105,7 @@ class ActionDispatcher(
         return DispatchOutcome()
     }
 
-    suspend fun executeSlotAction(slot: SlotConfig): DispatchOutcome {
+    suspend fun executeSlotAction(slot: SlotConfig, wakeScreenForLaunch: Boolean): DispatchOutcome {
         return when (val action = slot.action) {
             is SliderAction.None -> DispatchOutcome()
 
@@ -114,7 +114,7 @@ class ActionDispatcher(
             is SliderAction.SystemToggle -> handleSystemToggle(action.toggleType)
 
             is SliderAction.LaunchApp,
-            is SliderAction.LaunchShortcut -> handleLaunchAction(action, slot.wakeScreenForLaunch)
+            is SliderAction.LaunchShortcut -> handleLaunchAction(action, wakeScreenForLaunch)
         }
     }
 
@@ -196,7 +196,7 @@ class ActionDispatcher(
         val nm = context.getSystemService(NotificationManager::class.java)
             ?: return DispatchOutcome(error = "NotificationManager unavailable")
         if (!nm.isNotificationPolicyAccessGranted) {
-            return DispatchOutcome(error = "Grant Do Not Disturb access in Setup")
+            return DispatchOutcome(error = "Grant Do Not Disturb access in Settings")
         }
         val nextFilter = if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
             NotificationManager.INTERRUPTION_FILTER_PRIORITY

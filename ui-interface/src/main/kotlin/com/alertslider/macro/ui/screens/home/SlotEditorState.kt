@@ -24,7 +24,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
     private var pickedMode by mutableStateOf<RecordingTriggerMode?>(null)
     private var pickedApp by mutableStateOf<SliderAction.LaunchApp?>(null)
     private var pickedShortcut by mutableStateOf<SliderAction.LaunchShortcut?>(null)
-    private var pickedWakeScreen by mutableStateOf<Boolean?>(null)
 
     /** Moves to [newPosition], dropping unsaved changes. Does nothing if it is already shown. */
     fun show(newPosition: SliderPosition) {
@@ -38,7 +37,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
         pickedMode = null
         pickedApp = null
         pickedShortcut = null
-        pickedWakeScreen = null
     }
 
     fun pick(item: ActionItem) {
@@ -57,10 +55,6 @@ class SlotEditorState(initialPosition: SliderPosition) {
             else -> return
         }
         pickedItem = ActionItem.of(action)
-    }
-
-    fun pickWakeScreen(enabled: Boolean) {
-        pickedWakeScreen = enabled
     }
 
     fun item(saved: SlotConfig): ActionItem = pickedItem ?: ActionItem.of(saved.action)
@@ -90,20 +84,9 @@ class SlotEditorState(initialPosition: SliderPosition) {
             ActionItem.OPEN_APP -> app(saved) ?: return null
             ActionItem.APP_SHORTCUT -> shortcut(saved) ?: return null
         }
-        return SlotConfig(
-            position = saved.position,
-            action = action,
-            wakeScreenForLaunch = opensSomething(item) && wakeScreen(saved),
-        )
+        return SlotConfig(saved.position, action)
     }
-
-    fun wakeScreen(saved: SlotConfig): Boolean = pickedWakeScreen ?: saved.wakeScreenForLaunch
 
     /** True when the action shown is the one already saved for this position. */
     fun isInUse(saved: SlotConfig): Boolean = draft(saved)?.action == saved.action
-
-    companion object {
-        fun opensSomething(item: ActionItem): Boolean =
-            item == ActionItem.OPEN_APP || item == ActionItem.APP_SHORTCUT
-    }
 }

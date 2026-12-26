@@ -71,7 +71,6 @@ sealed interface SliderAction {
 data class SlotConfig(
     val position: SliderPosition,
     val action: SliderAction = SliderAction.None,
-    val wakeScreenForLaunch: Boolean = false,
 )
 
 @Serializable
@@ -81,6 +80,8 @@ data class SliderConfiguration(
      * switches between Ring, Vibrate and Silent.
      */
     val serviceEnabled: Boolean = false,
+    /** Turns the screen on when an app or shortcut has to wait for the phone to be unlocked. */
+    val wakeScreenForLaunch: Boolean = false,
     val slots: Map<SliderPosition, SlotConfig> = defaultSlots(),
 ) {
     fun slotFor(position: SliderPosition): SlotConfig =

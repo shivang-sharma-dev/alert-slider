@@ -9,6 +9,7 @@ class SliderConfigCodecTest {
     fun `round trip preserves every action`() {
         val original = SliderConfiguration(
             serviceEnabled = true,
+            wakeScreenForLaunch = true,
             slots = mapOf(
                 SliderPosition.TOP to SlotConfig(
                     position = SliderPosition.TOP,
@@ -17,7 +18,6 @@ class SliderConfigCodecTest {
                 SliderPosition.MIDDLE to SlotConfig(
                     position = SliderPosition.MIDDLE,
                     action = SliderAction.LaunchShortcut("com.example.notes", "new_note", "New Note"),
-                    wakeScreenForLaunch = true,
                 ),
                 SliderPosition.BOTTOM to SlotConfig(
                     position = SliderPosition.BOTTOM,
@@ -49,6 +49,7 @@ class SliderConfigCodecTest {
         val decoded = SliderConfigCodec.decode(beta)
 
         assertEquals(true, decoded.serviceEnabled)
+        assertEquals(false, decoded.wakeScreenForLaunch)
         assertEquals(
             SlotConfig(SliderPosition.TOP, SliderAction.VoiceRecording(RecordingTriggerMode.TOGGLE)),
             decoded.slotFor(SliderPosition.TOP),
@@ -58,6 +59,28 @@ class SliderConfigCodecTest {
             SliderAction.SystemToggle(SystemToggleType.FLASHLIGHT),
             decoded.slotFor(SliderPosition.BOTTOM).action,
         )
+    }
+
+    /** Exact format written by 0.1.0-beta.2. */
+    @Test
+    fun `wake screen saved for one position becomes the setting for all`() {
+        val beta2 = """
+            {"serviceEnabled":true,"slots":{
+            "BOTTOM":{"position":"BOTTOM","action":{
+              "type":"com.alertslider.macro.model.SliderAction.LaunchApp",
+              "packageName":"com.example.music","appLabel":"Music"},"wakeScreenForLaunch":true}}}
+        """.trimIndent()
+
+        val decoded = SliderConfigCodec.decode(beta2)
+        assertEquals(true, decoded.wakeScreenForLaunch)
+        assertEquals(
+            SlotConfig(SliderPosition.BOTTOM, SliderAction.LaunchApp("com.example.music", "Music")),
+            decoded.slotFor(SliderPosition.BOTTOM),
+        )
+
+        // Once turned off in Settings it stays off.
+        val turnedOff = SliderConfigCodec.encode(decoded.copy(wakeScreenForLaunch = false))
+        assertEquals(false, SliderConfigCodec.decode(turnedOff).wakeScreenForLaunch)
     }
 
     @Test

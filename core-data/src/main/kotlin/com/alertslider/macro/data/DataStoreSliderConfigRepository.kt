@@ -50,6 +50,12 @@ class DataStoreSliderConfigRepository(
         }
     }
 
+    override suspend fun setWakeScreenForLaunch(enabled: Boolean) {
+        updateConfig { current ->
+            current.copy(wakeScreenForLaunch = enabled)
+        }
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         context.sliderDataStore.edit { prefs -> prefs[onboardingKey] = completed }
     }

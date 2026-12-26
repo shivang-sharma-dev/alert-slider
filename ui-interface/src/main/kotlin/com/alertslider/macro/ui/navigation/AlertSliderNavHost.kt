@@ -24,14 +24,14 @@ import com.alertslider.macro.ui.screens.home.SlotEditorState
 import com.alertslider.macro.ui.screens.onboarding.OnboardingScreen
 import com.alertslider.macro.ui.screens.picker.AppShortcutPickerScreen
 import com.alertslider.macro.ui.screens.recordings.RecordingsScreen
-import com.alertslider.macro.ui.screens.setup.SetupScreen
+import com.alertslider.macro.ui.screens.setup.SettingsScreen
 import kotlinx.coroutines.launch
 
 private object Routes {
     const val ONBOARDING = "onboarding"
     const val HOME = "home"
     const val RECORDINGS = "recordings"
-    const val SETUP = "setup"
+    const val SETTINGS = "settings"
     const val PICKER = "picker/{shortcutsOnly}"
 
     fun picker(shortcutsOnly: Boolean) = "picker/$shortcutsOnly"
@@ -112,11 +112,10 @@ private fun AppNavigation(
                 liveState = liveState,
                 diagnostics = diagnostics,
                 editor = editor,
-                onNormalSliderChange = setNormalSlider,
                 onSaveSlot = { slot -> scope.launch { deps.configRepository.updateSlot(slot) } },
                 onOpenPicker = { shortcutsOnly -> open(Routes.picker(shortcutsOnly)) },
                 onOpenRecordings = { open(Routes.RECORDINGS) },
-                onOpenSetup = { open(Routes.SETUP) },
+                onOpenSettings = { open(Routes.SETTINGS) },
                 onStopRecording = deps.engineController::stopActiveRecording,
                 onClearError = deps.engineController::clearError,
             )
@@ -131,12 +130,18 @@ private fun AppNavigation(
             )
         }
 
-        composable(Routes.SETUP) {
-            SetupScreen(
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                normalSlider = !config.serviceEnabled,
+                wakeScreen = config.wakeScreenForLaunch,
                 diagnostics = diagnostics,
                 platformActions = deps.platformActions,
                 onRequestShizuku = deps.diagnosticsProvider::requestShizukuPermission,
                 onAutoGrant = deps.diagnosticsProvider::autoGrantPrivilegedPermissions,
+                onNormalSliderChange = setNormalSlider,
+                onWakeScreenChange = { enabled ->
+                    scope.launch { deps.configRepository.setWakeScreenForLaunch(enabled) }
+                },
                 onRunGuide = { open(Routes.ONBOARDING) },
                 onBack = back,
             )

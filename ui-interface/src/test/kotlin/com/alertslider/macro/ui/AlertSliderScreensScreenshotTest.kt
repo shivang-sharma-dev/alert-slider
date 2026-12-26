@@ -3,7 +3,6 @@ package com.alertslider.macro.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -151,19 +150,21 @@ class AlertSliderScreensScreenshotTest {
         composeRule.onNodeWithText("In use").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Torch").assertDoesNotExist()
 
-        composeRule.onNode(isToggleable()).performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        composeRule.onNodeWithText("Normal Alert Slider").performClick()
+        composeRule.onNodeWithContentDescription("Back").performClick()
         assertTrue(config.value.serviceEnabled)
         assertEquals(voiceSlot, config.value.slotFor(SliderPosition.TOP))
         composeRule.onNodeWithText("In use").assertExists()
     }
 
     @Test
-    fun options() {
+    fun wakeScreen_isSavedFromSettings() {
         launchApp()
-        composeRule.onNodeWithText("Bottom").performClick()
-        composeRule.onNodeWithContentDescription("Options").performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        composeRule.onNodeWithText("Wake screen").performClick()
         composeRule.waitForIdle()
-        composeRule.onNode(isDialog()).captureRoboImage(filePath("options.png"), HALF_SIZE)
+        assertTrue(config.value.wakeScreenForLaunch)
     }
 
     @Test
@@ -232,8 +233,8 @@ class AlertSliderScreensScreenshotTest {
     }
 
     @Test
-    fun setup() = captureApp("setup.png") {
-        composeRule.onNodeWithContentDescription("Setup").performClick()
+    fun settings() = captureApp("settings.png") {
+        composeRule.onNodeWithContentDescription("Settings").performClick()
     }
 
     @Test
@@ -351,6 +352,9 @@ class AlertSliderScreensScreenshotTest {
             }
             override suspend fun setServiceEnabled(enabled: Boolean) {
                 config.value = config.value.copy(serviceEnabled = enabled)
+            }
+            override suspend fun setWakeScreenForLaunch(enabled: Boolean) {
+                config.value = config.value.copy(wakeScreenForLaunch = enabled)
             }
             override suspend fun setOnboardingCompleted(completed: Boolean) {
                 onboardingCompleted.value = completed
