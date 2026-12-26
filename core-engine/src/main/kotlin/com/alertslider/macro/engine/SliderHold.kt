@@ -2,6 +2,7 @@ package com.alertslider.macro.engine
 
 import com.alertslider.macro.model.SliderHoldState
 import com.alertslider.macro.shizuku.SliderCaptureException
+import com.alertslider.macro.shizuku.SliderHoldEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -11,13 +12,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * Holds the slider for as long as the user wants macros and Shizuku is ready, and takes it again
  * if it gets lost. While it is held, the system doesn't see the slider move.
  *
- * @param slides one attempt at holding the slider: emits its position now, then every slide, and
- *   fails when the slider can't be held or is lost.
+ * @param attempt one attempt at holding the slider. It fails when the slider can't be held or is lost.
  */
 class SliderHold(
-    private val slides: () -> Flow<Int>,
+    private val attempt: () -> Flow<SliderHoldEvent>,
     private val onState: (SliderHoldState) -> Unit,
-    private val onSlide: (rawPosition: Int, isStartPosition: Boolean) -> Unit,
+    private val onMoved: (elapsedRealtimeNanos: Long) -> Unit,
 ) {
     companion object {
         private const val FIRST_RETRY_MS = 1_000L
@@ -34,13 +34,15 @@ class SliderHold(
     private suspend fun holdUntilCancelled() {
         var retryMs = FIRST_RETRY_MS
         while (true) {
-            var isStart = true
             try {
-                slides().collect { raw ->
-                    if (isStart) onState(SliderHoldState.HELD)
-                    onSlide(raw, isStart)
-                    isStart = false
-                    retryMs = FIRST_RETRY_MS
+                attempt().collect { event ->
+                    when (event) {
+                        SliderHoldEvent.Held -> {
+                            onState(SliderHoldState.HELD)
+                            retryMs = FIRST_RETRY_MS
+                        }
+                        is SliderHoldEvent.Moved -> onMoved(event.elapsedRealtimeNanos)
+                    }
                 }
             } catch (e: SliderCaptureException) {
                 if (!e.isSupported) {

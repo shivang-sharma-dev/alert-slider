@@ -24,6 +24,10 @@ The switch at the top of the main screen decides what the slider does:
 - **On:** it works like any Alert Slider, with Ring, Vibrate and Silent. Macros don't run.
 - **Off:** it only runs your macros. The ringer and its Live Alert stay out of the way, and a position with no action does nothing.
 
+While it's off, the phone doesn't say where the slider is, so MacroAlerts works it out from the slider's magnet with the compass sensor. If a reading is unclear, for example because the phone is turning quickly, it does nothing. A full slide from one end to the other sets it right again.
+
+This has only been measured on the **OnePlus Nord 4**. On other phones, macros run but the ringer changes too.
+
 Off needs Shizuku to be running. Without it, your macros still run but the ringer changes too. Start Shizuku again after every restart.
 
 ## How the positions work

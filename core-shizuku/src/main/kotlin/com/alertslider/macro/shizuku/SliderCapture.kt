@@ -4,12 +4,12 @@ import android.annotation.SuppressLint
 import android.os.IBinder
 import android.os.Process
 import android.os.RemoteException
+import android.os.SystemClock
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
-import java.io.File
 import java.io.FileDescriptor
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -18,6 +18,8 @@ import kotlin.concurrent.thread
  * Takes sole use of the Alert Slider's input device, so the system never sees it move. Runs in the
  * Shizuku process, because apps can't open input devices.
  *
+ * The device only says that the slider moved. OxygenOS doesn't let Shizuku read where it is.
+ *
  * Linux gives the slider back as soon as the device is closed, including when this process dies.
  */
 internal class SliderCapture {
@@ -25,17 +27,14 @@ internal class SliderCapture {
     companion object {
         const val HELD = 0
         const val NO_SLIDER = 1
-        const val POSITION_UNREADABLE = 2
-        const val REFUSED = 3
+        const val REFUSED = 2
 
         fun describe(result: Int): String = when (result) {
             NO_SLIDER -> "Couldn't find the Alert Slider"
-            POSITION_UNREADABLE -> "Couldn't read the slider position"
             else -> "The system refused access to the slider"
         }
 
         private const val TAG = "SliderCapture"
-        private const val POSITION_FILE = "/proc/tristatekey/tri_state"
 
         /** `EVIOCGRAB` from linux/input.h. */
         private const val EVIOCGRAB = 0x40044590
@@ -60,8 +59,6 @@ internal class SliderCapture {
         session?.let(::end)
 
         val path = SliderInputDevice.findPath(listInputDevices()) ?: return NO_SLIDER
-        // Without the position, holding the slider would stop the macros too.
-        val position = readPosition() ?: return POSITION_UNREADABLE
         val device = hold(path) ?: return REFUSED
 
         val (stopReader, stopWriter) = Os.pipe()
@@ -69,7 +66,6 @@ internal class SliderCapture {
         started.deathRecipient = IBinder.DeathRecipient { stop(callback) }
         try {
             callback.asBinder().linkToDeath(started.deathRecipient, 0)
-            callback.onPosition(position)
         } catch (e: RemoteException) {
             Log.w(TAG, "MacroAlerts closed before the slider was held", e)
             listOf(device, stopReader, stopWriter).forEach(::closeQuietly)
@@ -77,7 +73,7 @@ internal class SliderCapture {
         }
         session = started
         started.reader = thread(name = "SliderCapture") { readSlides(started) }
-        Log.i(TAG, "Holding $path at position $position")
+        Log.i(TAG, "Holding $path")
         return HELD
     }
 
@@ -116,7 +112,7 @@ internal class SliderCapture {
                 if (stop.revents.toInt() != 0) return
                 val length = Os.read(session.device, buffer, 0, buffer.size)
                 if (SliderInputDevice.containsSlide(buffer, length, eventSize)) {
-                    readPosition()?.let(session.callback::onPosition)
+                    session.callback.onMoved(SystemClock.elapsedRealtimeNanos())
                 }
             }
         } catch (e: Exception) {
@@ -136,10 +132,6 @@ internal class SliderCapture {
         }
         process.inputStream.bufferedReader().use { it.readText() }.also { watchdog.join() }
     }.onFailure { Log.w(TAG, "Couldn't list input devices", it) }.getOrDefault("")
-
-    private fun readPosition(): Int? = runCatching {
-        File(POSITION_FILE).readText().trim().toInt()
-    }.onFailure { Log.w(TAG, "Couldn't read $POSITION_FILE", it) }.getOrNull()?.takeIf { it in 1..3 }
 
     private fun hold(path: String): FileDescriptor? {
         var device: FileDescriptor? = null

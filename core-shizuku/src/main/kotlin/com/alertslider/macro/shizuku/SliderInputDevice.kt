@@ -5,7 +5,7 @@ import java.nio.ByteOrder
 
 /** Finds the Alert Slider in `getevent -p` output and reads its events. */
 internal object SliderInputDevice {
-    /** Every slide is one press of F3. The driver keeps the position itself in a separate file. */
+    /** Every slide is one press of F3. It never says which position. */
     const val SLIDER_KEY = 61
     private const val EV_KEY = 1
     private const val TYPE_CODE_VALUE_BYTES = 8

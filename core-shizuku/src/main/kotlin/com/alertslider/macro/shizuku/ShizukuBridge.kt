@@ -26,6 +26,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import rikka.shizuku.Shizuku
 
+sealed interface SliderHoldEvent {
+    data object Held : SliderHoldEvent
+    data class Moved(val elapsedRealtimeNanos: Long) : SliderHoldEvent
+}
+
 /** [isSupported] is false when trying again would give the same answer. */
 class SliderCaptureException(
     message: String,
@@ -138,17 +143,17 @@ class ShizukuBridge(
 
     /**
      * Keeps the slider away from the system for as long as this is collected, so sliding no longer
-     * changes the ringer or shows its Live Alert. Emits 1, 2 or 3 for top, middle and bottom,
-     * starting with where the slider already is.
+     * changes the ringer or shows its Live Alert. Emits [SliderHoldEvent.Held] once, then every
+     * movement.
      *
      * Fails with [SliderCaptureException] if the slider can't be held or is let go.
      */
-    fun holdSlider(): Flow<Int> = callbackFlow {
+    fun holdSlider(): Flow<SliderHoldEvent> = callbackFlow {
         val service = getOrBindService() ?: throw SliderCaptureException("Shizuku didn't connect")
         val lost = { close(SliderCaptureException("The slider was released")) }
         val callback = object : ISliderCaptureCallback.Stub() {
-            override fun onPosition(position: Int) {
-                trySend(position)
+            override fun onMoved(elapsedRealtimeNanos: Long) {
+                trySend(SliderHoldEvent.Moved(elapsedRealtimeNanos))
             }
 
             override fun onLost() {
@@ -162,6 +167,7 @@ class ShizukuBridge(
             if (result != SliderCapture.HELD) {
                 throw SliderCaptureException(SliderCapture.describe(result), isSupported = false)
             }
+            trySend(SliderHoldEvent.Held)
             awaitClose()
         } catch (e: RemoteException) {
             throw SliderCaptureException("Shizuku stopped", cause = e)

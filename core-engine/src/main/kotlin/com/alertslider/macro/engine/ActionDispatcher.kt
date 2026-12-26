@@ -84,9 +84,9 @@ class ActionDispatcher(
 
     /**
      * Ends whatever belonged to the position the slider just left. This runs at once, even when the
-     * new position's own action still has to wait.
+     * new position's own action still has to wait. [newPosition] is null when it isn't known.
      */
-    fun onLeftPosition(newPosition: SliderPosition): DispatchOutcome {
+    fun onLeftPosition(newPosition: SliderPosition?): DispatchOutcome {
         // An app queued for unlock belongs to the old position, so it no longer opens.
         clearPendingLaunch()
 

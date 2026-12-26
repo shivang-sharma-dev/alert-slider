@@ -1,7 +1,7 @@
 package com.alertslider.macro.shizuku;
 
 oneway interface ISliderCaptureCallback {
-    /** 1 = top, 2 = middle, 3 = bottom. The first call reports where the slider already is. */
-    void onPosition(int position);
+    /** The slider moved. The device doesn't say where to. */
+    void onMoved(long elapsedRealtimeNanos);
     void onLost();
 }

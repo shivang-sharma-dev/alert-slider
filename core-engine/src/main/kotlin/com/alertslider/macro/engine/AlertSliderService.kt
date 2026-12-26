@@ -28,6 +28,7 @@ import com.alertslider.macro.model.SliderConfiguration
 import com.alertslider.macro.model.SliderHoldState
 import com.alertslider.macro.model.SliderPosition
 import com.alertslider.macro.shizuku.ShizukuBridge
+import com.alertslider.macro.shizuku.SliderCaptureException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -113,12 +115,17 @@ class AlertSliderService : Service() {
     private var recordingTimerJob: Job? = null
     private var sliderHoldJob: Job? = null
 
+    private lateinit var magnetSensor: SliderMagnetSensor
+    private lateinit var heldPositionStore: HeldPositionStore
+    private var heldMovements: HeldSliderMovements? = null
+
     /** Where a held slider is. The system doesn't know, so it has to catch up afterwards. */
     private var positionUnknownToSystem: SliderPosition? = null
 
     private val hardwareSliderObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             if (isSliderHeld()) return
+            heldPositionStore.clear()
             val pos = readHardwareSliderPosition() ?: return
             positionUnknownToSystem = null
             processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled))
@@ -161,6 +168,8 @@ class AlertSliderService : Service() {
         super.onCreate()
         audioManager = getSystemService(AudioManager::class.java)
         notificationManager = getSystemService(NotificationManager::class.java)
+        magnetSensor = SliderMagnetSensor(this)
+        heldPositionStore = HeldPositionStore(this)
         createNotificationChannels()
 
         val initialHwPos = readHardwareSliderPosition()
@@ -209,6 +218,7 @@ class AlertSliderService : Service() {
     }
 
     override fun onDestroy() {
+        stopFollowingHeldSlider()
         recordingTimerJob?.cancel()
         if (hardwareObserverRegistered) {
             runCatching { contentResolver.unregisterContentObserver(hardwareSliderObserver) }
@@ -287,9 +297,16 @@ class AlertSliderService : Service() {
     private fun holdSliderWhileMacrosAreOn() {
         val deps = EngineRuntime.dependenciesProvider?.invoke() ?: return
         val hold = SliderHold(
-            slides = deps.shizukuBridge::holdSlider,
-            onState = { state -> EngineRuntime.updateState { it.copy(sliderHold = state) } },
-            onSlide = ::onHeldSliderMoved,
+            attempt = {
+                // Without a way to follow the slider, holding it would stop the macros too.
+                if (usingHardwareSliderSetting && magnetSensor.isSupported) {
+                    deps.shizukuBridge.holdSlider()
+                } else {
+                    flow { throw SliderCaptureException("Can't follow the slider on this phone", isSupported = false) }
+                }
+            },
+            onState = ::onHoldStateChanged,
+            onMoved = { time -> heldMovements?.onSignal(time) },
         )
         sliderHoldJob = serviceScope.launch {
             hold.run(
@@ -300,11 +317,48 @@ class AlertSliderService : Service() {
         }
     }
 
-    private fun onHeldSliderMoved(rawPosition: Int, isStartPosition: Boolean) {
-        val pos = SliderPositionTracker.mapHardwareSettingToPosition(rawPosition) ?: return
-        positionUnknownToSystem = pos
-        // The start position isn't a slide, so it must not run a macro.
-        processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled && !isStartPosition))
+    private fun onHoldStateChanged(state: SliderHoldState) {
+        if (state == SliderHoldState.HELD) followHeldSlider() else stopFollowingHeldSlider()
+        EngineRuntime.updateState { it.copy(sliderHold = state) }
+    }
+
+    private fun followHeldSlider() {
+        stopFollowingHeldSlider()
+        val systemPosition = readHardwareSliderPosition()
+        val start = heldPositionStore.load(systemPosition) ?: systemPosition ?: positionTracker.currentPosition()
+        if (start != systemPosition) positionUnknownToSystem = start
+        // This isn't a slide, so it must not run a macro.
+        processTransition(positionTracker.onPosition(start, serviceEnabled = false))
+
+        magnetSensor.start()
+        heldMovements = HeldSliderMovements(
+            scope = serviceScope,
+            estimator = SliderPositionEstimator(start),
+            measure = magnetSensor::measureShift,
+            keepAwake = ::keepAwakeWhile,
+            onMoved = { position -> onHeldSliderMoved(position, systemPosition) },
+        )
+    }
+
+    private fun stopFollowingHeldSlider() {
+        heldMovements?.stop()
+        heldMovements = null
+        magnetSensor.stop()
+    }
+
+    /** [position] is null when the reading was unclear. Then nothing runs, not even a guess. */
+    private fun onHeldSliderMoved(position: SliderPosition?, systemPosition: SliderPosition?) {
+        if (position == null) {
+            positionTracker.onPositionUnknown()
+            settleGate.cancel()
+            EngineRuntime.dependenciesProvider?.invoke()?.actionDispatcher?.let {
+                applyOutcome(it.onLeftPosition(null))
+            }
+            return
+        }
+        positionUnknownToSystem = position
+        heldPositionStore.save(position, systemPosition)
+        processTransition(positionTracker.onPosition(position, latestConfig.serviceEnabled))
     }
 
     /** Lets go of the slider and sets the ringer to match where it was left. */

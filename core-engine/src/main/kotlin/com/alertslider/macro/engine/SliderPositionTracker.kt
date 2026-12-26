@@ -30,6 +30,11 @@ class SliderPositionTracker(initialPosition: SliderPosition?) {
         }
     }
 
+    /** The slider moved, but it isn't clear where to. Any position counts as a change after this. */
+    fun onPositionUnknown() {
+        lastPosition = null
+    }
+
     companion object {
         fun mapHardwareSettingToPosition(settingValue: Int): SliderPosition? = when (settingValue) {
             1 -> SliderPosition.TOP
