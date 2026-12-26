@@ -38,11 +38,13 @@ import com.alertslider.macro.ui.design.components.SwitchRow
 import kotlinx.coroutines.launch
 
 @Composable
-fun SetupScreen(
-    serviceEnabled: Boolean,
+fun SettingsScreen(
+    normalSlider: Boolean,
+    wakeScreen: Boolean,
     diagnostics: DiagnosticStatus,
     platformActions: PlatformUiActions,
-    onToggleService: (Boolean) -> Unit,
+    onNormalSliderChange: (Boolean) -> Unit,
+    onWakeScreenChange: (Boolean) -> Unit,
     onRequestShizuku: suspend () -> Unit,
     onAutoGrant: suspend () -> Result<String>,
     onRunGuide: () -> Unit,
@@ -58,7 +60,7 @@ fun SetupScreen(
             .fillMaxSize()
             .navigationBarsPadding(),
     ) {
-        ScreenHeader(title = "Setup", onBack = onBack)
+        ScreenHeader(title = "Settings", onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -70,10 +72,21 @@ fun SetupScreen(
         ) {
             MacroCard {
                 SwitchRow(
-                    title = "MacroAlerts",
-                    subtitle = if (serviceEnabled) "On, watching the slider" else "Off, no actions will run",
-                    checked = serviceEnabled,
-                    onCheckedChange = onToggleService,
+                    title = "Normal Alert Slider",
+                    subtitle = if (normalSlider) {
+                        "On, for Ring, Vibrate and Silent"
+                    } else {
+                        "Off, the slider only runs your macros"
+                    },
+                    checked = normalSlider,
+                    onCheckedChange = onNormalSliderChange,
+                )
+                MacroDivider()
+                SwitchRow(
+                    title = "Wake screen",
+                    subtitle = "Lights up a locked phone to open an app",
+                    checked = wakeScreen,
+                    onCheckedChange = onWakeScreenChange,
                 )
             }
 

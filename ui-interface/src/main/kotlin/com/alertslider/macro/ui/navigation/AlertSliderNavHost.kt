@@ -24,14 +24,14 @@ import com.alertslider.macro.ui.screens.home.SlotEditorState
 import com.alertslider.macro.ui.screens.onboarding.OnboardingScreen
 import com.alertslider.macro.ui.screens.picker.AppShortcutPickerScreen
 import com.alertslider.macro.ui.screens.recordings.RecordingsScreen
-import com.alertslider.macro.ui.screens.setup.SetupScreen
+import com.alertslider.macro.ui.screens.setup.SettingsScreen
 import kotlinx.coroutines.launch
 
 private object Routes {
     const val ONBOARDING = "onboarding"
     const val HOME = "home"
     const val RECORDINGS = "recordings"
-    const val SETUP = "setup"
+    const val SETTINGS = "settings"
     const val PICKER = "picker/{shortcutsOnly}"
 
     fun picker(shortcutsOnly: Boolean) = "picker/$shortcutsOnly"
@@ -80,20 +80,20 @@ private fun AppNavigation(
     val startRoute = remember { if (onboardingDone) Routes.HOME else Routes.ONBOARDING }
     val back: () -> Unit = { navController.popBackStack() }
     val open: (String) -> Unit = { route -> navController.navigate(route) { launchSingleTop = true } }
-    val toggleService: (Boolean) -> Unit = { enabled ->
+    val setNormalSlider: (Boolean) -> Unit = { normal ->
         scope.launch {
-            deps.configRepository.setServiceEnabled(enabled)
-            if (enabled) deps.engineController.startService() else deps.engineController.stopService()
+            deps.configRepository.setServiceEnabled(!normal)
+            if (!normal) deps.engineController.startService() else deps.engineController.stopService()
         }
     }
 
     NavHost(navController = navController, startDestination = startRoute) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
-                serviceEnabled = config.serviceEnabled,
+                normalSlider = !config.serviceEnabled,
                 diagnostics = diagnostics,
                 platformActions = deps.platformActions,
-                onToggleService = toggleService,
+                onNormalSliderChange = setNormalSlider,
                 onRequestShizuku = deps.diagnosticsProvider::requestShizukuPermission,
                 onAutoGrant = deps.diagnosticsProvider::autoGrantPrivilegedPermissions,
                 onRefresh = deps.diagnosticsProvider::refreshDiagnostics,
@@ -115,7 +115,7 @@ private fun AppNavigation(
                 onSaveSlot = { slot -> scope.launch { deps.configRepository.updateSlot(slot) } },
                 onOpenPicker = { shortcutsOnly -> open(Routes.picker(shortcutsOnly)) },
                 onOpenRecordings = { open(Routes.RECORDINGS) },
-                onOpenSetup = { open(Routes.SETUP) },
+                onOpenSettings = { open(Routes.SETTINGS) },
                 onStopRecording = deps.engineController::stopActiveRecording,
                 onClearError = deps.engineController::clearError,
             )
@@ -130,14 +130,18 @@ private fun AppNavigation(
             )
         }
 
-        composable(Routes.SETUP) {
-            SetupScreen(
-                serviceEnabled = config.serviceEnabled,
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                normalSlider = !config.serviceEnabled,
+                wakeScreen = config.wakeScreenForLaunch,
                 diagnostics = diagnostics,
                 platformActions = deps.platformActions,
-                onToggleService = toggleService,
                 onRequestShizuku = deps.diagnosticsProvider::requestShizukuPermission,
                 onAutoGrant = deps.diagnosticsProvider::autoGrantPrivilegedPermissions,
+                onNormalSliderChange = setNormalSlider,
+                onWakeScreenChange = { enabled ->
+                    scope.launch { deps.configRepository.setWakeScreenForLaunch(enabled) }
+                },
                 onRunGuide = { open(Routes.ONBOARDING) },
                 onBack = back,
             )

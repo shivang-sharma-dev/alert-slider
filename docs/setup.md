@@ -5,7 +5,7 @@
 1. Install and start **Shizuku** (the official app or a fork you prefer) via **Wireless Debugging**.
 2. Install the app APK and follow the first-launch guide:
    - Allow MacroAlerts in Shizuku, then tap **Allow all** to grant every permission (Microphone, Notifications, `BLUETOOTH_CONNECT`, `SYSTEM_ALERT_WINDOW` WIU exemption, `WRITE_SETTINGS`, DND policy access, and Doze whitelist).
-   - Turn MacroAlerts on. The switch and the guide are also in **Setup**.
+   - Turn off **Normal Alert Slider** to use your macros. The switch is also in **Settings**.
 
 <details>
 <summary><strong>OxygenOS 16 / ColorOS 17 Background Hardening Tips (Recommended)</strong></summary>
@@ -16,6 +16,19 @@ OxygenOS 16 and ColorOS 17 use aggressive background process management (`com.op
 3. Lock **MacroAlerts** in Recent Tasks if idle listeners are still reclaimed.
 
 </details>
+
+## Normal Alert Slider or macros
+
+The **Normal Alert Slider** switch in Settings decides what the slider does:
+
+- **On:** it works like any Alert Slider, with Ring, Vibrate and Silent. Macros don't run.
+- **Off:** it only runs your macros. The ringer and its Live Alert stay out of the way, and a position with no action does nothing.
+
+While it's off, the phone doesn't say where the slider is, so MacroAlerts works it out from the slider's magnet with the compass sensor. If a reading is unclear, for example because the phone is turning quickly, it does nothing. A full slide from one end to the other sets it right again.
+
+This has only been measured on the **OnePlus Nord 4**. On other phones, macros run but the ringer changes too.
+
+Off needs Shizuku to be running. Without it, your macros still run but the ringer changes too. Start Shizuku again after every restart.
 
 ## How the positions work
 

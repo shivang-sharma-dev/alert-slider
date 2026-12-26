@@ -24,11 +24,11 @@
 <p align="center">
   <img src="ui-interface/src/test/screenshots/onboarding_1_welcome.png" alt="Welcome screen of the first-launch guide" width="32%">
   <img src="ui-interface/src/test/screenshots/home_voice.png" alt="Main screen with Voice Recording set for the Top position" width="32%">
-  <img src="ui-interface/src/test/screenshots/setup.png" alt="Setup screen with Shizuku status and permissions" width="32%">
+  <img src="ui-interface/src/test/screenshots/settings.png" alt="Settings screen with the Normal Alert Slider switch, Shizuku status and permissions" width="32%">
 </p>
 
 Record a voice note, open an app or shortcut, or switch the torch, Wi-Fi, Bluetooth, Do Not
-Disturb or auto-rotate. The slider still does its normal Ring, Vibrate and Silent job.
+Disturb or auto-rotate. One switch turns the normal Ring, Vibrate and Silent behaviour back on.
 
 Built with Kotlin and Jetpack Compose. No root, no telemetry, no internet permission.
 
@@ -36,7 +36,7 @@ Built with Kotlin and Jetpack Compose. No root, no telemetry, no internet permis
 
 On a OnePlus or Oppo phone with an Alert Slider and Android 12 or newer:
 
-1. Install and start [Shizuku](https://shizuku.rikka.app/). Wi-Fi, Bluetooth and app shortcuts need it.
+1. Install and start [Shizuku](https://shizuku.rikka.app/). Turning off Ring, Vibrate and Silent needs it, and so do Wi-Fi, Bluetooth and app shortcuts.
 2. Download the APK from [Releases](https://github.com/shivang-sharma-dev/macro-alerts/releases) and install it.
 3. Open MacroAlerts and follow the guide.
 
@@ -61,7 +61,7 @@ MacroAlerts has no internet permission and no tracking.
 | See installed apps | Let you pick an app or shortcut to open |
 | Unrestricted battery | Stop the system closing the app |
 
-With Shizuku, the app can also switch Wi-Fi and Bluetooth, open app shortcuts and grant these permissions for you.
+With Shizuku, the app can also stop the slider changing the ringer, switch Wi-Fi and Bluetooth, open app shortcuts and grant these permissions for you.
 
 ## Support
 

@@ -21,6 +21,7 @@ import kotlin.system.exitProcess
 class ShizukuUserService : IShizukuUserService.Stub() {
 
     private val json = Json { encodeDefaults = true }
+    private val sliderCapture = SliderCapture()
 
     override fun runShellCommand(command: String): String {
         return try {
@@ -85,6 +86,10 @@ class ShizukuUserService : IShizukuUserService.Stub() {
         val parsed = ShortcutDumpParser.parse(rawDump, targetPackage)
         return json.encodeToString(parsed.map { SerializableShortcut.from(it) })
     }
+
+    override fun startSliderCapture(callback: ISliderCaptureCallback): Int = sliderCapture.start(callback)
+
+    override fun stopSliderCapture(callback: ISliderCaptureCallback) = sliderCapture.stop(callback)
 
     override fun destroy() {
         exitProcess(0)

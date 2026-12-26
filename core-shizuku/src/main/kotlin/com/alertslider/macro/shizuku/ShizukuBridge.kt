@@ -5,19 +5,38 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
+import android.os.RemoteException
 import com.alertslider.macro.model.AppShortcutInfo
 import com.alertslider.macro.model.ShizukuStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import rikka.shizuku.Shizuku
+
+sealed interface SliderHoldEvent {
+    data object Held : SliderHoldEvent
+    data class Moved(val elapsedRealtimeNanos: Long) : SliderHoldEvent
+}
+
+/** [isSupported] is false when trying again would give the same answer. */
+class SliderCaptureException(
+    message: String,
+    val isSupported: Boolean = true,
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 class ShizukuBridge(
     private val context: Context,
@@ -47,7 +66,7 @@ class ShizukuBridge(
             .daemon(false)
             .processNameSuffix("shizuku_service")
             .debuggable(false)
-            .version(2)
+            .version(3)
     }
 
     private val serviceConnection = object : ServiceConnection {
@@ -121,6 +140,46 @@ class ShizukuBridge(
         val cmd = "cmd window user-rotation $mode || settings put system accelerometer_rotation $value"
         return runShell(cmd)?.startsWith("EXIT=0") == true
     }
+
+    /**
+     * Keeps the slider away from the system for as long as this is collected, so sliding no longer
+     * changes the ringer or shows its Live Alert. Emits [SliderHoldEvent.Held] once, then every
+     * movement.
+     *
+     * Fails with [SliderCaptureException] if the slider can't be held or is let go.
+     */
+    fun holdSlider(): Flow<SliderHoldEvent> = callbackFlow {
+        val service = getOrBindService() ?: throw SliderCaptureException("Shizuku didn't connect")
+        val lost = { close(SliderCaptureException("The slider was released")) }
+        val callback = object : ISliderCaptureCallback.Stub() {
+            override fun onMoved(elapsedRealtimeNanos: Long) {
+                trySend(SliderHoldEvent.Moved(elapsedRealtimeNanos))
+            }
+
+            override fun onLost() {
+                lost()
+            }
+        }
+        val deathRecipient = IBinder.DeathRecipient { lost() }
+        try {
+            service.asBinder().linkToDeath(deathRecipient, 0)
+            val result = service.startSliderCapture(callback)
+            if (result != SliderCapture.HELD) {
+                throw SliderCaptureException(SliderCapture.describe(result), isSupported = false)
+            }
+            trySend(SliderHoldEvent.Held)
+            awaitClose()
+        } catch (e: RemoteException) {
+            throw SliderCaptureException("Shizuku stopped", cause = e)
+        } finally {
+            runCatching { service.stopSliderCapture(callback) }
+            runCatching { service.asBinder().unlinkToDeath(deathRecipient, 0) }
+        }
+    }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
+
+    /** [mode] is NORMAL, VIBRATE or SILENT. The shell command only exists on Android 16 and newer. */
+    suspend fun setRingerMode(mode: String): Boolean =
+        runShell("cmd audio set-ringer-mode $mode")?.startsWith("EXIT=0") == true
 
     suspend fun launchApp(packageName: String): Boolean = withService { service ->
         service.launchComponent(packageName)

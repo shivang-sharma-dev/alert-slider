@@ -71,12 +71,17 @@ sealed interface SliderAction {
 data class SlotConfig(
     val position: SliderPosition,
     val action: SliderAction = SliderAction.None,
-    val wakeScreenForLaunch: Boolean = false,
 )
 
 @Serializable
 data class SliderConfiguration(
+    /**
+     * True when the slider runs macros. False when it is a normal Alert Slider, which only
+     * switches between Ring, Vibrate and Silent.
+     */
     val serviceEnabled: Boolean = false,
+    /** Turns the screen on when an app or shortcut has to wait for the phone to be unlocked. */
+    val wakeScreenForLaunch: Boolean = false,
     val slots: Map<SliderPosition, SlotConfig> = defaultSlots(),
 ) {
     fun slotFor(position: SliderPosition): SlotConfig =
@@ -138,10 +143,20 @@ sealed interface RecordingState {
     ) : RecordingState
 }
 
+/** Whether MacroAlerts keeps the slider away from the system, so the ringer doesn't change. */
+enum class SliderHoldState {
+    RELEASED,
+    HELD,
+
+    /** This phone doesn't allow it. Macros run, but the ringer still changes too. */
+    UNSUPPORTED,
+}
+
 data class EngineLiveState(
     val currentPosition: SliderPosition = SliderPosition.BOTTOM,
     val isServiceRunning: Boolean = false,
     val recordingState: RecordingState = RecordingState.Idle,
+    val sliderHold: SliderHoldState = SliderHoldState.RELEASED,
     val lastTriggeredSummary: String? = null,
     val lastError: String? = null,
     val pendingUnlockLaunchLabel: String? = null,

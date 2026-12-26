@@ -23,21 +23,29 @@ import androidx.core.app.ServiceCompat
 import com.alertslider.macro.model.EngineLiveState
 import com.alertslider.macro.model.RecordingState
 import com.alertslider.macro.model.SliderAction
+import com.alertslider.macro.model.ShizukuStatus
 import com.alertslider.macro.model.SliderConfiguration
+import com.alertslider.macro.model.SliderHoldState
 import com.alertslider.macro.model.SliderPosition
+import com.alertslider.macro.shizuku.ShizukuBridge
+import com.alertslider.macro.shizuku.SliderCaptureException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shared runtime state bus & component registry accessed by [AlertSliderService] and [AndroidEngineController].
@@ -58,11 +66,15 @@ interface EngineServiceDependencies {
     val configFlow: kotlinx.coroutines.flow.Flow<SliderConfiguration>
     val recordingController: AudioRecordingController
     val actionDispatcher: ActionDispatcher
+    val shizukuBridge: ShizukuBridge
     val launchActivityIntent: Intent
 }
 
 /**
  * Persistent ForegroundService listening to Alert Slider changes and unlock events.
+ *
+ * With Shizuku, [SliderHold] takes the slider away from the system, so sliding only runs macros.
+ * Until that works, the system still changes the ringer and this service follows along:
  * Prefers OxygenOS / ColorOS `Settings.Global.alert_slider_mode` ContentObserver, which only the
  * slider changes, and falls back to `RINGER_MODE_CHANGED` broadcasts.
  */
@@ -80,6 +92,8 @@ class AlertSliderService : Service() {
 
         /** Safety limit only: the lock is released as soon as the wait ends. */
         private const val SETTLE_WAKE_LOCK_TIMEOUT_MS = 5_000L
+
+        private const val RINGER_SYNC_TIMEOUT_MS = 4_000L
     }
 
     private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
@@ -99,10 +113,21 @@ class AlertSliderService : Service() {
     private var hardwareObserverRegistered = false
     private var usingHardwareSliderSetting = false
     private var recordingTimerJob: Job? = null
+    private var sliderHoldJob: Job? = null
+
+    private lateinit var magnetSensor: SliderMagnetSensor
+    private lateinit var heldPositionStore: HeldPositionStore
+    private var heldMovements: HeldSliderMovements? = null
+
+    /** Where a held slider is. The system doesn't know, so it has to catch up afterwards. */
+    private var positionUnknownToSystem: SliderPosition? = null
 
     private val hardwareSliderObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
+            if (isSliderHeld()) return
+            heldPositionStore.clear()
             val pos = readHardwareSliderPosition() ?: return
+            positionUnknownToSystem = null
             processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled))
         }
     }
@@ -112,12 +137,13 @@ class AlertSliderService : Service() {
             when (intent?.action) {
                 AudioManager.RINGER_MODE_CHANGED_ACTION,
                 "android.media.INTERNAL_RINGER_MODE_CHANGED_ACTION" -> {
-                    if (isInitialStickyBroadcast || usingHardwareSliderSetting) return
+                    if (isInitialStickyBroadcast || usingHardwareSliderSetting || isSliderHeld()) return
                     val mode = intent.getIntExtra(
                         AudioManager.EXTRA_RINGER_MODE,
                         audioManager.ringerMode,
                     )
                     val pos = SliderPositionTracker.mapRingerModeToPosition(mode) ?: return
+                    positionUnknownToSystem = null
                     processTransition(positionTracker.onPosition(pos, latestConfig.serviceEnabled))
                 }
 
@@ -142,6 +168,8 @@ class AlertSliderService : Service() {
         super.onCreate()
         audioManager = getSystemService(AudioManager::class.java)
         notificationManager = getSystemService(NotificationManager::class.java)
+        magnetSensor = SliderMagnetSensor(this)
+        heldPositionStore = HeldPositionStore(this)
         createNotificationChannels()
 
         val initialHwPos = readHardwareSliderPosition()
@@ -159,6 +187,7 @@ class AlertSliderService : Service() {
 
         registerReceivers()
         observeConfigurationAndRecording()
+        holdSliderWhileMacrosAreOn()
         startForegroundWithType(includeMic = false)
     }
 
@@ -166,9 +195,11 @@ class AlertSliderService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopActiveRecording()
-                EngineRuntime.updateState { it.copy(isServiceRunning = false) }
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                serviceScope.launch {
+                    returnSliderToSystem()
+                    // False if the user has already turned macros back on.
+                    if (stopSelfResult(startId)) stopForeground(STOP_FOREGROUND_REMOVE)
+                }
                 return START_NOT_STICKY
             }
 
@@ -180,12 +211,14 @@ class AlertSliderService : Service() {
                 startForegroundWithType(
                     includeMic = isCurrentlyRecording(),
                 )
+                if (sliderHoldJob?.isActive != true) holdSliderWhileMacrosAreOn()
             }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        stopFollowingHeldSlider()
         recordingTimerJob?.cancel()
         if (hardwareObserverRegistered) {
             runCatching { contentResolver.unregisterContentObserver(hardwareSliderObserver) }
@@ -200,6 +233,7 @@ class AlertSliderService : Service() {
             it.copy(
                 isServiceRunning = false,
                 recordingState = RecordingState.Idle,
+                sliderHold = SliderHoldState.RELEASED,
             )
         }
         serviceScope.cancel()
@@ -239,7 +273,7 @@ class AlertSliderService : Service() {
                     val config = latestConfig
                     val slot = config.slotFor(transition.newPosition)
                     if (config.serviceEnabled && slot.action !is SliderAction.None) {
-                        applyOutcome(dispatcher.executeSlotAction(slot))
+                        applyOutcome(dispatcher.executeSlotAction(slot, config.wakeScreenForLaunch))
                     }
                 }
             }
@@ -255,6 +289,92 @@ class AlertSliderService : Service() {
         } finally {
             if (wakeLock.isHeld) wakeLock.release()
         }
+    }
+
+    private fun isSliderHeld(): Boolean =
+        EngineRuntime.liveState.value.sliderHold == SliderHoldState.HELD
+
+    private fun holdSliderWhileMacrosAreOn() {
+        val deps = EngineRuntime.dependenciesProvider?.invoke() ?: return
+        val hold = SliderHold(
+            attempt = {
+                // Without a way to follow the slider, holding it would stop the macros too.
+                if (usingHardwareSliderSetting && magnetSensor.isSupported) {
+                    deps.shizukuBridge.holdSlider()
+                } else {
+                    flow { throw SliderCaptureException("Can't follow the slider on this phone", isSupported = false) }
+                }
+            },
+            onState = ::onHoldStateChanged,
+            onMoved = { time -> heldMovements?.onSignal(time) },
+        )
+        sliderHoldJob = serviceScope.launch {
+            hold.run(
+                combine(deps.configFlow, deps.shizukuBridge.status) { config, shizuku ->
+                    config.serviceEnabled && shizuku == ShizukuStatus.READY
+                },
+            )
+        }
+    }
+
+    private fun onHoldStateChanged(state: SliderHoldState) {
+        if (state == SliderHoldState.HELD) followHeldSlider() else stopFollowingHeldSlider()
+        EngineRuntime.updateState { it.copy(sliderHold = state) }
+    }
+
+    private fun followHeldSlider() {
+        stopFollowingHeldSlider()
+        val systemPosition = readHardwareSliderPosition()
+        val start = heldPositionStore.load(systemPosition) ?: systemPosition ?: positionTracker.currentPosition()
+        if (start != systemPosition) positionUnknownToSystem = start
+        // This isn't a slide, so it must not run a macro.
+        processTransition(positionTracker.onPosition(start, serviceEnabled = false))
+
+        magnetSensor.start()
+        heldMovements = HeldSliderMovements(
+            scope = serviceScope,
+            estimator = SliderPositionEstimator(start),
+            measure = magnetSensor::measureShift,
+            keepAwake = ::keepAwakeWhile,
+            onMoved = { position -> onHeldSliderMoved(position, systemPosition) },
+        )
+    }
+
+    private fun stopFollowingHeldSlider() {
+        heldMovements?.stop()
+        heldMovements = null
+        magnetSensor.stop()
+    }
+
+    /** [position] is null when the reading was unclear. Then nothing runs, not even a guess. */
+    private fun onHeldSliderMoved(position: SliderPosition?, systemPosition: SliderPosition?) {
+        if (position == null) {
+            positionTracker.onPositionUnknown()
+            settleGate.cancel()
+            EngineRuntime.dependenciesProvider?.invoke()?.actionDispatcher?.let {
+                applyOutcome(it.onLeftPosition(null))
+            }
+            return
+        }
+        positionUnknownToSystem = position
+        heldPositionStore.save(position, systemPosition)
+        processTransition(positionTracker.onPosition(position, latestConfig.serviceEnabled))
+    }
+
+    /** Lets go of the slider and sets the ringer to match where it was left. */
+    private suspend fun returnSliderToSystem() {
+        sliderHoldJob?.cancelAndJoin()
+        val position = positionUnknownToSystem ?: return
+        positionUnknownToSystem = null
+        val bridge = EngineRuntime.dependenciesProvider?.invoke()?.shizukuBridge ?: return
+        val (shellMode, ringerMode) = when (position) {
+            SliderPosition.TOP -> "SILENT" to AudioManager.RINGER_MODE_SILENT
+            SliderPosition.MIDDLE -> "VIBRATE" to AudioManager.RINGER_MODE_VIBRATE
+            SliderPosition.BOTTOM -> "NORMAL" to AudioManager.RINGER_MODE_NORMAL
+        }
+        val wasSet = withTimeoutOrNull(RINGER_SYNC_TIMEOUT_MS) { bridge.setRingerMode(shellMode) } == true
+        // Throws without Do Not Disturb access. The next slide sets the ringer anyway.
+        if (!wasSet) runCatching { audioManager.ringerMode = ringerMode }
     }
 
     private fun readHardwareSliderPosition(): SliderPosition? {
